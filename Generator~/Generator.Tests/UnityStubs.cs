@@ -3,7 +3,7 @@ namespace WhiteSparrow.Shared.Logging.Console.Generator.Tests
 	/// <summary>As much of Unity as the package's Commands assembly and a generated table need, as source.</summary>
 	internal static class UnityStubs
 	{
-		public const string Source =
+		public const string c_Source =
 			@"
 using System;
 

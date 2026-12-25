@@ -11,7 +11,7 @@ namespace WhiteSparrow.Shared.Logging.Console.Generator
 	/// <summary>Turns marked members and classes into models, or into the errors that say why they cannot be entries.</summary>
 	internal static class MemberReader
 	{
-		public const string OptionsAttribute = "WhiteSparrow.Shared.Logging.Console.ConsoleOptionsAttribute";
+		public const string c_OptionsAttribute = "WhiteSparrow.Shared.Logging.Console.ConsoleOptionsAttribute";
 		private const string c_RangeAttribute = "WhiteSparrow.Shared.Logging.Console.ConsoleRangeAttribute";
 		private const string c_Supported = "The console takes int, float, bool, string, enums, GameObject and classes derived from MonoBehaviour.";
 
@@ -22,9 +22,9 @@ namespace WhiteSparrow.Shared.Logging.Console.Generator
 			LocationModel? location = LocationModel.From(context.TargetNode is Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax node ? node.Identifier.GetLocation() : null);
 
 			if (FindHidden(type) is { } hidden)
-				errors.Add(Error(Errors.NotReachable, location, hidden.Name, type.Name));
+				errors.Add(Error(Errors.c_NotReachable, location, hidden.Name, type.Name));
 			if (DescribeBadClass(type) is { } reason)
-				errors.Add(Error(Errors.BadOptionsClass, location, type.Name, reason));
+				errors.Add(Error(Errors.c_BadOptionsClass, location, type.Name, reason));
 
 			ClassModel? model = errors.Count == 0 ? new ClassModel(NameOf(type), GroupOf(type)) : null;
 			return new ClassResult(model, new EquatableArray<ErrorModel>(errors));
@@ -36,9 +36,9 @@ namespace WhiteSparrow.Shared.Logging.Console.Generator
 			var reader = new Reading(method, context);
 
 			if (method.MethodKind != MethodKind.Ordinary)
-				return reader.Fail(Errors.BadMethod, "is not an ordinary method");
+				return reader.Fail(Errors.c_BadMethod, "is not an ordinary method");
 			if (method.IsGenericMethod)
-				reader.Error(Errors.BadMethod, "is generic");
+				reader.Error(Errors.c_BadMethod, "is generic");
 			reader.CheckOwner(method);
 
 			var parameters = new List<ParameterModel>();
@@ -50,7 +50,7 @@ namespace WhiteSparrow.Shared.Logging.Console.Generator
 						parameter.IsParams ? "params"
 						: parameter.RefKind == RefKind.Out ? "out"
 						: "ref";
-					reader.Error(Errors.BadMethod, $"has a {word} parameter, '{parameter.Name}'");
+					reader.Error(Errors.c_BadMethod, $"has a {word} parameter, '{parameter.Name}'");
 					continue;
 				}
 
@@ -67,9 +67,9 @@ namespace WhiteSparrow.Shared.Logging.Console.Generator
 			}
 
 			if (method.ReturnType.IsRefLikeType || method.ReturnType is IPointerTypeSymbol || method.ReturnType is IFunctionPointerTypeSymbol)
-				reader.Error(Errors.UnsupportedType, $"a result of type {method.ReturnType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)} cannot be shown as text.");
+				reader.Error(Errors.c_UnsupportedType, $"a result of type {method.ReturnType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)} cannot be shown as text.");
 			if (reader.Hotkey != null && method.Parameters.FirstOrDefault(p => !p.HasExplicitDefaultValue && !p.IsParams) is { } required)
-				reader.Error(Errors.BadHotkey, $"it needs a value for '{required.Name}'. A default value would do.");
+				reader.Error(Errors.c_BadHotkey, $"it needs a value for '{required.Name}'. A default value would do.");
 
 			return reader.Finish(parameters, null, !method.ReturnsVoid, false);
 		}
@@ -85,9 +85,9 @@ namespace WhiteSparrow.Shared.Logging.Console.Generator
 			if (member is IPropertySymbol property)
 			{
 				if (property.IsIndexer)
-					return reader.Fail(Errors.BadMethod, "is an indexer");
+					return reader.Fail(Errors.c_BadMethod, "is an indexer");
 				if (property.GetMethod == null || !IsReachable(property.GetMethod))
-					reader.Error(Errors.NotReachable, $"the getter of {member.Name}", true);
+					reader.Error(Errors.c_NotReachable, $"the getter of {member.Name}", true);
 				type = property.Type;
 				canSet = property.SetMethod is { IsInitOnly: false } setter && IsReachable(setter);
 			}
@@ -100,9 +100,9 @@ namespace WhiteSparrow.Shared.Logging.Console.Generator
 
 			ParameterModel? value = reader.ReadValue(member, reader.Label, type, false, false, null);
 			if (reader.Hotkey != null && value != null && (value.Kind != "Bool" || !canSet))
-				reader.Error(Errors.BadHotkey, "only a bool that can be set has something to flip.");
+				reader.Error(Errors.c_BadHotkey, "only a bool that can be set has something to flip.");
 			if (reader.Storage != null && !canSet)
-				reader.Error(Errors.BadStorage);
+				reader.Error(Errors.c_BadStorage);
 
 			return reader.Finish(Array.Empty<ParameterModel>(), value, false, canSet);
 		}
@@ -161,18 +161,18 @@ namespace WhiteSparrow.Shared.Logging.Console.Generator
 
 				ISymbol? hidden = IsReachable(member) ? FindHidden(type) : member;
 				if (hidden != null)
-					Error(Errors.NotReachable, hidden.Name, true);
+					Error(Errors.c_NotReachable, hidden.Name, true);
 
 				if (!member.IsStatic)
 				{
-					if (FindAttribute(type, OptionsAttribute) == null)
-						Error(Errors.NoOptionsObject);
+					if (FindAttribute(type, c_OptionsAttribute) == null)
+						Error(Errors.c_NoOptionsObject);
 					else if (DescribeBadClass(type) != null)
 						m_isBroken = true;
 				}
 				else if (IsGeneric(type))
 				{
-					Error(Errors.BadMethod, "is in a generic class");
+					Error(Errors.c_BadMethod, "is in a generic class");
 				}
 			}
 
@@ -190,7 +190,7 @@ namespace WhiteSparrow.Shared.Logging.Console.Generator
 				{
 					string typeName = type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
 					Error(
-						Errors.UnsupportedType,
+						Errors.c_UnsupportedType,
 						kind == null ? $"{subject} is of type {typeName}. {c_Supported}" : $"an option cannot be a scene object ({typeName}). Take it as a parameter of a command."
 					);
 					return null;
@@ -202,7 +202,7 @@ namespace WhiteSparrow.Shared.Logging.Console.Generator
 				{
 					if (kind != "Int" && kind != "Float")
 					{
-						Error(Errors.UnsupportedType, $"{subject} has a [ConsoleRange], which only an int or a float can have.");
+						Error(Errors.c_UnsupportedType, $"{subject} has a [ConsoleRange], which only an int or a float can have.");
 						return null;
 					}
 
@@ -349,7 +349,7 @@ namespace WhiteSparrow.Shared.Logging.Console.Generator
 
 		private static string GroupOf(INamedTypeSymbol type)
 		{
-			var group = FindAttribute(type, OptionsAttribute)?.ConstructorArguments.FirstOrDefault().Value as string;
+			var group = FindAttribute(type, c_OptionsAttribute)?.ConstructorArguments.FirstOrDefault().Value as string;
 			return ConsoleNames.NormalizePath(group ?? string.Empty) ?? ConsoleNames.ToGroup(type.Name);
 		}
 

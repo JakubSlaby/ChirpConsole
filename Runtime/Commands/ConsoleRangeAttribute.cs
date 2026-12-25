@@ -7,6 +7,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 	[AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter, Inherited = false)]
 	public sealed class ConsoleRangeAttribute : Attribute
 	{
+		/// <summary>Limits the value to <paramref name="min"/> up to <paramref name="max"/>.</summary>
 		public ConsoleRangeAttribute(double min, double max)
 		{
 			Min = min;

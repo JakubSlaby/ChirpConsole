@@ -18,8 +18,8 @@ namespace WhiteSparrow.Shared.Logging.Console.Generator.Tests
 	/// </summary>
 	internal sealed class GeneratorRun
 	{
-		public const string SourceFile = "Game.cs";
-		public const string AssemblyName = "My.Game";
+		public const string c_SourceFile = "Game.cs";
+		public const string c_AssemblyName = "My.Game";
 
 		private static readonly MetadataReference[] s_References = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES"))
 			.Split(Path.PathSeparator)
@@ -51,9 +51,9 @@ namespace WhiteSparrow.Shared.Logging.Console.Generator.Tests
 			var trees = Directory
 				.GetFiles(CommandsFolder(), "*.cs")
 				.Select(f => CSharpSyntaxTree.ParseText(File.ReadAllText(f), options, f))
-				.Append(CSharpSyntaxTree.ParseText(UnityStubs.Source, options, "UnityStubs.cs"))
-				.Append(CSharpSyntaxTree.ParseText(source, options, SourceFile));
-			var compilation = CSharpCompilation.Create(AssemblyName, trees, s_References, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+				.Append(CSharpSyntaxTree.ParseText(UnityStubs.c_Source, options, "UnityStubs.cs"))
+				.Append(CSharpSyntaxTree.ParseText(source, options, c_SourceFile));
+			var compilation = CSharpCompilation.Create(c_AssemblyName, trees, s_References, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 			var driver = CSharpGeneratorDriver.Create(
 				new[] { new ConsoleGenerator().AsSourceGenerator() },
 				parseOptions: options,

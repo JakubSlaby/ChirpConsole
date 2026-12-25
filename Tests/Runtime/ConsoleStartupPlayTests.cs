@@ -1,18 +1,21 @@
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace WhiteSparrow.Shared.Logging.Console.Tests
 {
 	/// <summary>An options object registered in the earliest startup method, which may run before or after this assembly's own table is added.</summary>
 	[ConsoleOptions("Chirp Tests/Startup")]
-	internal sealed class ConsoleStartupOptions
+	internal sealed partial class ConsoleStartupOptions
 	{
 		[ConsoleOption]
 		public int Session { get; private set; }
 
+		// Counts the sessions of a domain, so it is not reset between them.
 		[ConsoleOption]
+		[NoAutoStaticsCleanup]
 		internal static int StartupCount { get; private set; }
 
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

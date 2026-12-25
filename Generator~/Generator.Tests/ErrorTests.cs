@@ -47,7 +47,7 @@ namespace WhiteSparrow.Shared.Logging.Console.Generator.Tests
 			Diagnostic error = run.Errors[0];
 			Assert.AreEqual(id, error.Id);
 			Assert.AreEqual(DiagnosticSeverity.Error, error.Severity);
-			Assert.AreEqual(GeneratorRun.SourceFile, error.Location.GetLineSpan().Path);
+			Assert.AreEqual(GeneratorRun.c_SourceFile, error.Location.GetLineSpan().Path);
 			Assert.AreEqual(4, error.Location.GetLineSpan().StartLinePosition.Line + 1);
 			TestContext.WriteLine(error.GetMessage());
 		}

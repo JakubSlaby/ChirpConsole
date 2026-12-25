@@ -28,7 +28,7 @@ namespace WhiteSparrow.Shared.Logging.Console.Generator
 			var commands = context.SyntaxProvider.ForAttributeWithMetadataName(c_CommandAttribute, static (_, _) => true, MemberReader.ReadCommand).Collect();
 			var options = context.SyntaxProvider.ForAttributeWithMetadataName(c_OptionAttribute, static (_, _) => true, MemberReader.ReadOption).Collect();
 			var classes = context
-				.SyntaxProvider.ForAttributeWithMetadataName(MemberReader.OptionsAttribute, static (_, _) => true, MemberReader.ReadClass)
+				.SyntaxProvider.ForAttributeWithMetadataName(MemberReader.c_OptionsAttribute, static (_, _) => true, MemberReader.ReadClass)
 				.Collect()
 				.Select(static (results, _) => new EquatableArray<ClassResult>(results))
 				.WithTrackingName(c_Classes);
@@ -69,7 +69,7 @@ namespace WhiteSparrow.Shared.Logging.Console.Generator
 
 				string typedName = ConsoleNames.ToTypedName(result.Entry.Path);
 				if (first.TryGetValue(typedName, out MemberResult? taken))
-					yield return new ErrorModel(Errors.NameTaken, result.Location, new EquatableArray<string>(new[] { result.Member, taken.Member, typedName }));
+					yield return new ErrorModel(Errors.c_NameTaken, result.Location, new EquatableArray<string>(new[] { result.Member, taken.Member, typedName }));
 				else
 					first.Add(typedName, result);
 			}

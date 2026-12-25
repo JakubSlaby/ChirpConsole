@@ -10,6 +10,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 	[AttributeUsage(AttributeTargets.Property | AttributeTargets.Field, Inherited = false)]
 	public sealed class ConsoleOptionAttribute : Attribute
 	{
+		/// <summary>Marks it, with what the console shows it as.</summary>
 		/// <param name="path">
 		/// Group and label, as in <c>Hits/Draw Casts</c>. In an options object, the part after the class's group. Null to make it from the class's and
 		/// the member's name.

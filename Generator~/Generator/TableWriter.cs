@@ -60,7 +60,7 @@ namespace WhiteSparrow.Shared.Logging.Console.Generator
 		private static void WriteEntry(StringBuilder text, EntryModel entry)
 		{
 			Line(text, c_Indent, c_Namespace + "ConsoleRegistry.Add(" + (entry.OptionsClass != null ? "typeof(" + entry.OptionsClass + "), " : "") + "new " + c_Namespace + "ConsoleEntry(");
-			const string indent = c_Indent + "\t";
+			string indent = c_Indent + "\t";
 			Line(text, indent, Quote(entry.OptionsClass != null ? entry.LocalPath : entry.Path) + ",");
 			if (entry.Value == null)
 				WriteCommand(text, indent, entry);

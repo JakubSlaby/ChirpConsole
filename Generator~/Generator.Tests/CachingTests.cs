@@ -32,7 +32,7 @@ internal enum Mode { A, B }
 		public void AnEditThatOnlyMovesTheMembersWritesNoNewTable()
 		{
 			GeneratorRun first = GeneratorRun.Of(c_Source, "UNITY_EDITOR");
-			SyntaxTree tree = first.Compilation.SyntaxTrees.Single(t => t.FilePath == GeneratorRun.SourceFile);
+			SyntaxTree tree = first.Compilation.SyntaxTrees.Single(t => t.FilePath == GeneratorRun.c_SourceFile);
 			var moved = CSharpSyntaxTree.ParseText("\n\n" + c_Source, (CSharpParseOptions)tree.Options, tree.FilePath);
 
 			GeneratorRun second = first.Again(first.Compilation.ReplaceSyntaxTree(tree, moved));
@@ -46,7 +46,7 @@ internal enum Mode { A, B }
 		public void AnEditToAMemberWritesANewTable()
 		{
 			GeneratorRun first = GeneratorRun.Of(c_Source, "UNITY_EDITOR");
-			SyntaxTree tree = first.Compilation.SyntaxTrees.Single(t => t.FilePath == GeneratorRun.SourceFile);
+			SyntaxTree tree = first.Compilation.SyntaxTrees.Single(t => t.FilePath == GeneratorRun.c_SourceFile);
 			var changed = CSharpSyntaxTree.ParseText(c_Source.Replace("a = 1", "a = 2"), (CSharpParseOptions)tree.Options, tree.FilePath);
 
 			GeneratorRun second = first.Again(first.Compilation.ReplaceSyntaxTree(tree, changed));

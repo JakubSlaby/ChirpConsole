@@ -21,12 +21,16 @@ namespace WhiteSparrow.Shared.Logging.Console
 			m_reference = reference;
 		}
 
+		/// <summary>An <c>int</c>.</summary>
 		public static ConsoleValue From(int value) => new ConsoleValue(ConsoleValueKind.Int, value);
 
+		/// <summary>A <c>float</c>.</summary>
 		public static ConsoleValue From(float value) => new ConsoleValue(ConsoleValueKind.Float, BitConverter.SingleToInt32Bits(value));
 
+		/// <summary>A <c>bool</c>.</summary>
 		public static ConsoleValue From(bool value) => new ConsoleValue(ConsoleValueKind.Bool, value ? 1 : 0);
 
+		/// <summary>A text, which can be null.</summary>
 		public static ConsoleValue From(string value) => new ConsoleValue(ConsoleValueKind.String, 0, value);
 
 		/// <summary>A scene object; null for none.</summary>
@@ -35,10 +39,13 @@ namespace WhiteSparrow.Shared.Logging.Console
 		/// <summary>An enum's value, as its underlying number.</summary>
 		public static ConsoleValue FromEnum(long value) => new ConsoleValue(ConsoleValueKind.Enum, value);
 
+		/// <summary>The <c>int</c>; throws for another kind.</summary>
 		public int AsInt => (int)Number(ConsoleValueKind.Int);
 
+		/// <summary>The <c>float</c>; throws for another kind.</summary>
 		public float AsFloat => BitConverter.Int32BitsToSingle((int)Number(ConsoleValueKind.Float));
 
+		/// <summary>The <c>bool</c>; throws for another kind.</summary>
 		public bool AsBool => Number(ConsoleValueKind.Bool) != 0;
 
 		/// <summary>The text; can be null.</summary>

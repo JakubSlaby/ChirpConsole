@@ -33,6 +33,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 		/// <summary>The parameter's name in the code; for an option's value, the option's label.</summary>
 		public string Name { get; }
 
+		/// <summary>The kind of value it takes.</summary>
 		public ConsoleValueKind Kind { get; }
 
 		/// <summary>The enum's type, or the type a scene object must have. Null for the other kinds.</summary>

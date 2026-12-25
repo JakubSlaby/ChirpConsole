@@ -10,6 +10,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 	[AttributeUsage(AttributeTargets.Class, Inherited = false)]
 	public sealed class ConsoleOptionsAttribute : Attribute
 	{
+		/// <summary>Marks it, with what the console shows it as.</summary>
 		/// <param name="group">The group its entries are in. Null for the class's name without a trailing <c>Options</c> or <c>Commands</c>.</param>
 		public ConsoleOptionsAttribute(string group = null) => Group = group;
 

@@ -7,6 +7,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 
 		internal ConsoleArguments(ConsoleValue[] values) => m_values = values;
 
+		/// <summary>The argument for the parameter at the same index.</summary>
 		public ref readonly ConsoleValue this[int index] => ref m_values[index];
 	}
 }
