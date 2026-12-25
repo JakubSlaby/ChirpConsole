@@ -55,6 +55,20 @@ internal enum Mode { A, B }
 			Assert.Contains(IncrementalStepRunReason.Modified, Reasons(second, ConsoleGenerator.c_Table).ToList());
 		}
 
+		[Test]
+		public void DeclaringTheLinkAttributeInAnotherFileWritesANewTable()
+		{
+			GeneratorRun first = GeneratorRun.Of(c_Source, "UNITY_EDITOR");
+			var options = (CSharpParseOptions)first.Compilation.SyntaxTrees[0].Options;
+			var other = CSharpSyntaxTree.ParseText("[assembly: UnityEngine.Scripting.AlwaysLinkAssembly]", options, "Other.cs");
+
+			GeneratorRun second = first.Again(first.Compilation.AddSyntaxTrees(other));
+
+			StringAssert.Contains("AlwaysLinkAssembly", first.Table);
+			StringAssert.DoesNotContain("AlwaysLinkAssembly", second.Table);
+			AssertUnchanged(second, ConsoleGenerator.c_Entries);
+		}
+
 		private static void AssertUnchanged(GeneratorRun run, string stage)
 		{
 			List<IncrementalStepRunReason> reasons = Reasons(run, stage).ToList();

@@ -22,6 +22,7 @@ namespace WhiteSparrow.Shared.Logging.Console.Generator
 
 		private const string c_CommandAttribute = "WhiteSparrow.Shared.Logging.Console.ConsoleCommandAttribute";
 		private const string c_OptionAttribute = "WhiteSparrow.Shared.Logging.Console.ConsoleOptionAttribute";
+		private const string c_AlwaysLinkAttribute = "UnityEngine.Scripting.AlwaysLinkAssemblyAttribute";
 
 		public void Initialize(IncrementalGeneratorInitializationContext context)
 		{
@@ -41,20 +42,26 @@ namespace WhiteSparrow.Shared.Logging.Console.Generator
 			var entries = members.Select(static (results, _) => new EquatableArray<EntryModel>(results.Where(r => r.Entry != null).Select(r => r.Entry!))).WithTrackingName(c_Entries);
 			var tables = classes.Select(static (results, _) => new EquatableArray<ClassModel>(results.Where(r => r.Class != null).Select(r => r.Class!)));
 			var assembly = context.CompilationProvider.Select(static (compilation, _) => compilation.AssemblyName ?? "Assembly");
+			// Only the answer goes on, so that an edit elsewhere writes no new table.
+			var isLinked = context.CompilationProvider.Select(static (compilation, _) => IsAlwaysLinked(compilation));
 
-			var table = entries.Combine(tables).Combine(assembly).WithTrackingName(c_Table);
+			var table = entries.Combine(tables).Combine(assembly).Combine(isLinked).WithTrackingName(c_Table);
 			context.RegisterSourceOutput(
 				table,
 				static (output, source) =>
 				{
-					((EquatableArray<EntryModel> entries, EquatableArray<ClassModel> classes), string assembly) = source;
+					(((EquatableArray<EntryModel> entries, EquatableArray<ClassModel> classes), string assembly), bool isLinked) = source;
 					if (entries.Count == 0 && classes.Count == 0)
 						return;
 
-					output.AddSource("ConsoleTable.g.cs", SourceText.From(TableWriter.Write(assembly, classes.ToList(), entries.ToList()), Encoding.UTF8));
+					output.AddSource("ConsoleTable.g.cs", SourceText.From(TableWriter.Write(assembly, classes.ToList(), entries.ToList(), !isLinked), Encoding.UTF8));
 				}
 			);
 		}
+
+		// The attribute may be there once only, so a second one would not compile.
+		private static bool IsAlwaysLinked(Compilation compilation) =>
+			compilation.Assembly.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == c_AlwaysLinkAttribute);
 
 		private static IEnumerable<MemberResult> InOrder(ImmutableArray<MemberResult> commands, ImmutableArray<MemberResult> options) =>
 			commands.Concat(options).OrderBy(r => r.Location?.File, System.StringComparer.Ordinal).ThenBy(r => r.Location?.Span.Start ?? 0);

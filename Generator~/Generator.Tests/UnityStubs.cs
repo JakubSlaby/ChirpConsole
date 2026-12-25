@@ -62,6 +62,12 @@ namespace UnityEngine
 	}
 }
 
+namespace UnityEngine.Scripting
+{
+	[AttributeUsage(AttributeTargets.Assembly, AllowMultiple = false)]
+	public class AlwaysLinkAssemblyAttribute : Attribute { }
+}
+
 namespace Unity.Scripting.LifecycleManagement
 {
 	public class AutoStaticsCleanupAttribute : Attribute { }

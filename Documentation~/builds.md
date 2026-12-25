@@ -30,21 +30,23 @@
 macOS players for Apple silicon, built by Unity 6000.7.0f1 with IL2CPP and High managed stripping, one of each column above. In the first two the
 console opened with backquote (pressed by a script through the Input System), showed lines from the main thread and worker threads, and ran commands
 typed into it. In the release build nothing opened. A stored option was kept from one run to the next and set before the first scene, and the overlay
-came up from its stored setting without the console being opened. No other platform, and no Mono player, has been tried.
+came up from its stored setting without the console being opened. The entry of a package assembly that nothing refers to was in the release player with
+`CHIRP_CONSOLE`. No other platform, and no Mono player, has been tried.
 
 ## Code stripping
 
 Unity leaves an assembly out of a player when nothing refers to it: no scene, no asset, no other code. A startup method does not count as a reference
-in an asmdef that is **in a package**.
+in an asmdef that is **in a package**. The console finds your entries through such a method, so it keeps those assemblies itself:
 
-- The console's own key assembly is such a one. It carries `[assembly: AlwaysLinkAssembly]`, so backquote and hotkeys work with no code of yours
-  referring to it.
-- **An assembly of yours in a package that holds only `[ConsoleCommand]`s or static `[ConsoleOption]`s, and that nothing else refers to, is stripped,
-  and its entries are missing from the player.** Add `[assembly: UnityEngine.Scripting.AlwaysLinkAssembly]` to one of its files.
+- The generated code of an assembly with entries carries `[assembly: AlwaysLinkAssembly]`, so a package that holds only `[ConsoleCommand]`s or static
+  `[ConsoleOption]`s, and that nothing else refers to, has them in the player. There is nothing to add by hand.
+- It is there only in the builds where the assembly has something to add. An assembly with a `Release = true` entry or a `[ConsoleOptions]` class is kept
+  in the Editor, development builds and release builds with `CHIRP_CONSOLE`. One with development entries only is not kept in any release build, and a
+  release build without `CHIRP_CONSOLE` keeps none, so Unity can still leave them out.
+- An assembly that declares the attribute itself gets no second one.
+- The console's own key assembly has no entries and carries the attribute by hand, so backquote and hotkeys work with no code of yours referring to it.
 
-  An asmdef under `Assets` in the same position kept its entry without it.
-
-No `link.xml` and no `[Preserve]` was needed.
+The attribute keeps the assembly, not everything in it: code that nothing calls is still stripped. No `link.xml` and no `[Preserve]` was needed.
 
 ## Which performance figures a player has
 
