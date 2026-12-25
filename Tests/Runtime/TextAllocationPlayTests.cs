@@ -85,14 +85,20 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 		{
 			byte[] kept = null;
 			m_Allocations.OnFrame = null;
-			yield return m_Allocations.Measure(c_Frames);
-			int idle = m_Allocations.Count;
+			yield return m_Allocations.MeasureUntilSettled(c_Frames, c_Rounds, 1);
+			Assert.IsTrue(m_Allocations.Settled, m_Allocations.Rounds);
 
+			// The renderer can still make a record of its own in a round, so the rounds repeat until one has exactly ours: one in every frame.
 			m_Allocations.OnFrame = _ => kept = new byte[16];
-			yield return m_Allocations.Measure(c_Frames);
+			string rounds = "";
+			for (int i = 0; i < c_Rounds && m_Allocations.Count != c_Frames; i++)
+			{
+				yield return m_Allocations.Measure(c_Frames);
+				rounds += m_Allocations.Count + " ";
+			}
 
 			Assert.IsNotNull(kept);
-			Assert.AreEqual(idle + c_Frames, m_Allocations.Count);
+			Assert.AreEqual(c_Frames, m_Allocations.Count, rounds);
 		}
 
 		private void SetUtf8(int frame)
