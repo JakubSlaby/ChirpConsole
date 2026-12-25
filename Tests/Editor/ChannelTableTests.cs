@@ -11,9 +11,9 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 		{
 			var channels = new ChannelTable();
 
-			Assert.AreEqual(ChannelTable.Default, channels.GetOrAdd(null));
-			Assert.AreEqual(ChannelTable.Default, channels.GetOrAdd(Chirp.Logger));
-			Assert.IsNull(channels.GetName(ChannelTable.Default));
+			Assert.AreEqual(ChannelTable.c_Default, channels.GetOrAdd(null));
+			Assert.AreEqual(ChannelTable.c_Default, channels.GetOrAdd(Chirp.Logger));
+			Assert.IsNull(channels.GetName(ChannelTable.c_Default));
 			Assert.AreEqual(1, channels.Count);
 		}
 
@@ -37,13 +37,13 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 		public void PastTheLimitChannelsShareOther()
 		{
 			var channels = new ChannelTable();
-			for (int i = 1; i < ChannelTable.MaxChannels; i++)
+			for (int i = 1; i < ChannelTable.c_MaxChannels; i++)
 				Assert.AreEqual(i, channels.GetOrAdd(new ChirpLogger("channel " + i)));
 			Assert.IsFalse(channels.HasOther);
 
-			Assert.AreEqual(ChannelTable.Other, channels.GetOrAdd(new ChirpLogger("one too many")));
-			Assert.AreEqual(ChannelTable.Other, channels.GetOrAdd(new ChirpLogger("another")));
-			Assert.AreEqual("Other", channels.GetName(ChannelTable.Other));
+			Assert.AreEqual(ChannelTable.c_Other, channels.GetOrAdd(new ChirpLogger("one too many")));
+			Assert.AreEqual(ChannelTable.c_Other, channels.GetOrAdd(new ChirpLogger("another")));
+			Assert.AreEqual("Other", channels.GetName(ChannelTable.c_Other));
 			Assert.IsTrue(channels.HasOther);
 			Assert.AreEqual(1, channels.GetOrAdd(new ChirpLogger("channel 1")), "a known name is still found with the table full");
 		}

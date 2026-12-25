@@ -82,7 +82,7 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 		{
 			Chirp.Logger.Log(m_Token);
 
-			Assert.AreEqual(ChannelTable.Default, m_Store.Entry(TheOnlyLine()).Channel);
+			Assert.AreEqual(ChannelTable.c_Default, m_Store.Entry(TheOnlyLine()).Channel);
 			AssertUnityGotItOnce();
 		}
 

@@ -12,9 +12,9 @@ namespace WhiteSparrow.Shared.Logging.Console
 	/// </remarks>
 	internal sealed class LogStore
 	{
-		public const int DefaultEntryCapacity = 4096;
-		public const int DefaultTextCapacity = 1024 * 1024;
-		public const int DefaultMaxTextBytes = 16 * 1024;
+		public const int c_DefaultEntryCapacity = 4096;
+		public const int c_DefaultTextCapacity = 1024 * 1024;
+		public const int c_DefaultMaxTextBytes = 16 * 1024;
 
 		private const int c_LevelCount = (int)LogLevel.Exception + 1;
 
@@ -35,7 +35,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 		/// <param name="entryCapacity">The most lines kept.</param>
 		/// <param name="textCapacity">The bytes of text kept. At least twice <paramref name="maxTextBytes"/>, so that any one line fits.</param>
 		/// <param name="maxTextBytes">The most bytes one message, and one trace, may take.</param>
-		public LogStore(int entryCapacity = DefaultEntryCapacity, int textCapacity = DefaultTextCapacity, int maxTextBytes = DefaultMaxTextBytes)
+		public LogStore(int entryCapacity = c_DefaultEntryCapacity, int textCapacity = c_DefaultTextCapacity, int maxTextBytes = c_DefaultMaxTextBytes)
 		{
 			if (entryCapacity < 1)
 				throw new ArgumentOutOfRangeException(nameof(entryCapacity));

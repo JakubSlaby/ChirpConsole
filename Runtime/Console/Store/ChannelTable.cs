@@ -10,29 +10,29 @@ namespace WhiteSparrow.Shared.Logging.Console
 	internal sealed class ChannelTable
 	{
 		/// <summary>The default channel: a null source or <see cref="Chirp.Logger"/>. It has no name to show.</summary>
-		public const ushort Default = 0;
+		public const ushort c_Default = 0;
 
 		/// <summary>The most channels with a number of their own, the default one included.</summary>
-		public const int MaxChannels = 1024;
+		public const int c_MaxChannels = 1024;
 
-		/// <summary>The channel that everything past <see cref="MaxChannels"/> shares.</summary>
-		public const ushort Other = MaxChannels;
+		/// <summary>The channel that everything past <see cref="c_MaxChannels"/> shares.</summary>
+		public const ushort c_Other = c_MaxChannels;
 
 		private const string c_OtherName = "Other";
 
 		private readonly object m_Lock = new object();
-		private readonly string[] m_Names = new string[MaxChannels + 1];
-		private readonly Color[] m_Colors = new Color[MaxChannels + 1];
-		private readonly ChirpLogger[] m_Loggers = new ChirpLogger[MaxChannels + 1];
+		private readonly string[] m_Names = new string[c_MaxChannels + 1];
+		private readonly Color[] m_Colors = new Color[c_MaxChannels + 1];
+		private readonly ChirpLogger[] m_Loggers = new ChirpLogger[c_MaxChannels + 1];
 
 		// Loggers seen, several of which may name one channel. Once full, a new logger is still found by its name, only more slowly.
-		private readonly ChirpLogger[] m_Known = new ChirpLogger[MaxChannels];
-		private readonly ushort[] m_KnownNumbers = new ushort[MaxChannels];
+		private readonly ChirpLogger[] m_Known = new ChirpLogger[c_MaxChannels];
+		private readonly ushort[] m_KnownNumbers = new ushort[c_MaxChannels];
 		private int m_KnownCount;
 		private int m_Count = 1;
 		private bool m_HasOther;
 
-		/// <summary>One more than the highest number given out, not counting <see cref="Other"/>.</summary>
+		/// <summary>One more than the highest number given out, not counting <see cref="c_Other"/>.</summary>
 		public int Count
 		{
 			get
@@ -42,7 +42,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 			}
 		}
 
-		/// <summary>Whether any line has gone to <see cref="Other"/>.</summary>
+		/// <summary>Whether any line has gone to <see cref="c_Other"/>.</summary>
 		public bool HasOther
 		{
 			get
@@ -56,7 +56,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 		public ushort GetOrAdd(ChirpLogger logger)
 		{
 			if (logger == null || ReferenceEquals(logger, Chirp.Logger))
-				return Default;
+				return c_Default;
 
 			lock (m_Lock)
 			{
@@ -85,14 +85,14 @@ namespace WhiteSparrow.Shared.Logging.Console
 				return number < m_Names.Length ? m_Names[number] : null;
 		}
 
-		/// <summary>The channel's Chirp colour. Meaningless for the default channel and <see cref="Other"/>.</summary>
+		/// <summary>The channel's Chirp colour. Meaningless for the default channel and <see cref="c_Other"/>.</summary>
 		public Color GetColor(ushort number)
 		{
 			lock (m_Lock)
 				return number < m_Colors.Length ? m_Colors[number] : default;
 		}
 
-		/// <summary>The first logger met under this number, for its style; null for the default channel and <see cref="Other"/>.</summary>
+		/// <summary>The first logger met under this number, for its style; null for the default channel and <see cref="c_Other"/>.</summary>
 		public ChirpLogger GetLogger(ushort number)
 		{
 			lock (m_Lock)
@@ -107,11 +107,11 @@ namespace WhiteSparrow.Shared.Logging.Console
 					return (ushort)i;
 			}
 
-			if (m_Count >= MaxChannels)
+			if (m_Count >= c_MaxChannels)
 			{
-				m_Names[Other] = c_OtherName;
+				m_Names[c_Other] = c_OtherName;
 				m_HasOther = true;
-				return Other;
+				return c_Other;
 			}
 
 			ushort number = (ushort)m_Count++;
