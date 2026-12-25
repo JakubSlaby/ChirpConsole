@@ -10,18 +10,13 @@ using Object = UnityEngine.Object;
 namespace WhiteSparrow.Shared.Logging.Console.Tests
 {
 	/// <summary>
-	/// What the row design rests on: giving a label new text every frame costs no managed memory, layout, glyphs and rendering included. Measured
-	/// against the same panel left alone.
+	/// What the row design rests on: giving a label new text every frame costs no managed memory, layout, glyphs and meshes included, once the
+	/// renderer's own pools have settled.
 	/// </summary>
-	/// <remarks>
-	/// The warm-up shows every text on every label several times. Until then the UI renderer still allocates now and then: its mesh allocator keeps
-	/// 72-byte records of free ranges, and makes more of them until it has met the longest texts.
-	/// The still panel is measured last, because a pause moves the renderer to another of its buffers, which then grows once as well.
-	/// </remarks>
 	public class TextAllocationPlayTests
 	{
 		private const int c_Labels = 50;
-		private const int c_WarmUpFrames = 300;
+		private const int c_Rounds = 12;
 		private const int c_Frames = 120;
 		private const int c_Texts = 100;
 
@@ -53,8 +48,8 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 				label.style.fontSize = 11;
 				label.style.whiteSpace = WhiteSpace.NoWrap;
 				label.style.overflow = Overflow.Hidden;
-				label.EnsureTextCapacity(512);
 				document.rootVisualElement.Add(label);
+				label.EnsureTextCapacity(512);
 				m_Labels[i] = label;
 			}
 
@@ -124,16 +119,14 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 		private IEnumerator Compare(string call, Action<int> set)
 		{
 			m_Allocations.OnFrame = set;
-			yield return m_Allocations.Measure(c_WarmUpFrames);
-			yield return m_Allocations.Measure(c_Frames);
+			yield return m_Allocations.MeasureUntilSettled(c_Frames, c_Rounds);
 			int changing = m_Allocations.Count;
 
 			m_Allocations.OnFrame = null;
 			yield return m_Allocations.Measure(c_Frames);
-			int idle = m_Allocations.Count;
 
-			TestContext.WriteLine($"{call}: {changing} allocations in {c_Frames} frames of {c_Labels} labels, {idle} in the same panel left alone.");
-			Assert.AreEqual(idle, changing, call);
+			TestContext.WriteLine($"{call}, {c_Labels} labels, allocations per {c_Frames} frames: {m_Allocations.Rounds}; {m_Allocations.Count} in the panel left alone.");
+			Assert.AreEqual(0, changing, $"{call}: {m_Allocations.Rounds}");
 		}
 	}
 }

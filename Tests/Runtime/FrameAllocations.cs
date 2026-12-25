@@ -8,8 +8,9 @@ using UnityEngine.Profiling;
 namespace WhiteSparrow.Shared.Logging.Console.Tests
 {
 	/// <summary>
-	/// Counts <c>GC.Alloc</c> samples made on the main thread in each player loop, from the start of <c>EarlyUpdate</c> to the end of rendering.
-	/// What the Editor does between two loops is left out, which a counter over whole frames cannot do.
+	/// Counts <c>GC.Alloc</c> samples made on the main thread in each player loop, from the start of <c>EarlyUpdate</c> to the end of
+	/// <c>PostLateUpdate</c>. A panel's update, layout, text and mesh work are in there. What the Editor does between two loops is left out, and so,
+	/// in the Editor, is submitting the panel's draw calls, which it does with the Game view.
 	/// </summary>
 	/// <remarks>
 	/// <see cref="Recorder"/> and not <c>ProfilerRecorder</c>: the latter sums a marker's samples only when a frame ends, so read inside one it says 0.
@@ -63,6 +64,9 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 
 		public int Frames { get; private set; }
 
+		/// <summary>The counts of every round of <see cref="MeasureUntilSettled"/>, first to last.</summary>
+		public string Rounds { get; private set; } = "";
+
 		/// <summary>Allocations over the measured frames.</summary>
 		public int Count { get; private set; }
 
@@ -78,6 +82,26 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 			m_Target = frames;
 			while (Frames < frames)
 				yield return null;
+		}
+
+		/// <summary>
+		/// Measures the same frames again until a round allocates nothing, at most <paramref name="rounds"/> times. <see cref="Count"/> is the last round's.
+		/// </summary>
+		/// <remarks>
+		/// UI Toolkit's mesh allocator makes a 72-byte record, which it keeps, whenever the mix of mesh sizes splits its free space further than
+		/// before. How long that goes on depends on the timing of its text jobs, so no fixed warm-up is enough. A cost of the text or of our own code
+		/// is there in every round, and fails.
+		/// </remarks>
+		public IEnumerator MeasureUntilSettled(int frames, int rounds)
+		{
+			Rounds = "";
+			for (int i = 0; i < rounds; i++)
+			{
+				yield return Measure(frames);
+				Rounds += Count + " ";
+				if (Count == 0)
+					yield break;
+			}
 		}
 
 		public void Dispose()

@@ -3,7 +3,9 @@
 	"rootNamespace": "WhiteSparrow.Shared.Logging.Console.Tests",
 	"references": [
 		"WhiteSparrow.Logging.Console",
+		"WhiteSparrow.Logging.Console.InputSystem",
 		"WhiteSparrow.Logging",
+		"Unity.InputSystem",
 		"UnityEngine.TestRunner",
 		"UnityEditor.TestRunner"
 	],
@@ -18,6 +20,12 @@
 	"defineConstraints": [
 		"UNITY_INCLUDE_TESTS"
 	],
-	"versionDefines": [],
+	"versionDefines": [
+		{
+			"name": "com.unity.inputsystem",
+			"expression": "1.0.0",
+			"define": "CHIRP_CONSOLE_INPUT_SYSTEM"
+		}
+	],
 	"noEngineReferences": false
 }
