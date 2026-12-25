@@ -135,9 +135,20 @@ namespace WhiteSparrow.Shared.Logging.Console
 				return;
 
 			foreach (ConsoleEntry entry in entries)
+			{
 				s_ObjectsByName.Remove(entry.TypedName);
+				OptionPersistence.OnRemoved(entry);
+			}
 			RaiseChanged();
 		}
+
+		/// <summary>
+		/// Writes the present value of a stored option to its storage, for one that game code changed: only what is changed in the console is written by
+		/// itself.
+		/// </summary>
+		/// <param name="typedName">The name that is typed, as in <c>hits.draw-casts</c>.</param>
+		/// <returns>False when there is no such option, it names no storage, or the value could not be written.</returns>
+		public static bool Save(string typedName) => TryGet(typedName, out ConsoleEntry entry) && OptionPersistence.Write(entry);
 
 		/// <summary>
 		/// Starts the entries of one assembly; false when they are there already, which is so in every Play session after the first while domain reload is
@@ -223,6 +234,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 			s_TablesComplete = false;
 			s_Registrations.Clear();
 			s_ObjectsByName.Clear();
+			OptionPersistence.Forget();
 			Changed = null;
 			Version++;
 		}
@@ -230,6 +242,8 @@ namespace WhiteSparrow.Shared.Logging.Console
 		private static void RaiseChanged()
 		{
 			Version++;
+			// First, so that who listens sees the stored values.
+			OptionPersistence.Apply();
 			Changed?.Invoke();
 		}
 

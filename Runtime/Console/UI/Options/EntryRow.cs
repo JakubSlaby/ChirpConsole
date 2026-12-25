@@ -78,6 +78,9 @@ namespace WhiteSparrow.Shared.Logging.Console
 		/// <summary>Called each time the tab comes on screen.</summary>
 		public virtual void OnShown() { }
 
+		/// <summary>Called when the tab or the console goes off the screen.</summary>
+		public virtual void OnHidden() { }
+
 		/// <summary>Says something at the end of the row for two seconds.</summary>
 		protected void ShowResult(string text, bool failed)
 		{

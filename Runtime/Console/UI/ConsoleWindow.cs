@@ -26,6 +26,20 @@ namespace WhiteSparrow.Shared.Logging.Console
 			m_TabButtons.AddToClassList("chirp-console__tabs");
 			title.Add(m_TabButtons);
 
+			var settings = new Button(ShowSettings)
+			{
+				name = "chirp-console-settings",
+				tooltip = "Console settings",
+				focusable = false,
+			};
+			settings.AddToClassList("chirp-console__button");
+			settings.AddToClassList("chirp-console__gear");
+			var gear = new VisualElement { pickingMode = PickingMode.Ignore };
+			gear.AddToClassList("chirp-console__gear-icon");
+			gear.generateVisualContent += DrawGear;
+			settings.Add(gear);
+			title.Add(settings);
+
 			var close = new Button(ChirpConsole.Close)
 			{
 				name = "chirp-console-close",
@@ -77,7 +91,11 @@ namespace WhiteSparrow.Shared.Logging.Console
 		}
 
 		/// <summary>Called each time the window is put on screen.</summary>
-		public void OnOpened() => Current.OnShown();
+		public void OnOpened()
+		{
+			ApplySettings();
+			Current.OnShown();
+		}
 
 		/// <summary>
 		/// Called before the window is taken off the screen. It lets go of the focus: an element that is taken off its panel while focused loses the
@@ -91,7 +109,45 @@ namespace WhiteSparrow.Shared.Logging.Console
 		}
 
 		/// <summary>Called once a frame while the window is on screen.</summary>
-		public void Tick() => Current.Tick();
+		public void Tick()
+		{
+			ApplySettings();
+			Current.Tick();
+		}
+
+		/// <summary>Shows the console's own options, as the gear on the title bar does.</summary>
+		public void ShowSettings()
+		{
+			Show(Options);
+			Options.Reveal("Console");
+		}
+
+		// Read rather than announced, so that a change by game code is seen too. Does nothing when nothing changed.
+		private void ApplySettings() => Logs.TimeMode = ConsoleSettings.Time;
+
+		// Drawn, because the panel's font need not have the character.
+		private static void DrawGear(MeshGenerationContext context)
+		{
+			Painter2D painter = context.painter2D;
+			Rect bounds = context.visualElement.contentRect;
+			Vector2 center = bounds.center;
+			float radius = Mathf.Min(bounds.width, bounds.height) / 2;
+			painter.strokeColor = context.visualElement.resolvedStyle.color;
+			painter.lineWidth = radius * 0.3f;
+			painter.BeginPath();
+			painter.Arc(center, radius * 0.55f, 0, 360);
+			painter.Stroke();
+			painter.BeginPath();
+			for (int tooth = 0; tooth < 8; tooth++)
+			{
+				float angle = tooth * Mathf.PI / 4;
+				var direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+				painter.MoveTo(center + direction * (radius * 0.65f));
+				painter.LineTo(center + direction * radius);
+			}
+
+			painter.Stroke();
+		}
 
 		private void AddTab(ConsoleTab tab)
 		{

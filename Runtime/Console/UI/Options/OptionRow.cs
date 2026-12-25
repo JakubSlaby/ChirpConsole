@@ -24,6 +24,13 @@ namespace WhiteSparrow.Shared.Logging.Console
 				m_Field.Changed += OnChanged;
 				m_Field.Released += OnReleased;
 				Controls.Add(m_Field);
+				if (OptionPersistence.IsStored(entry))
+				{
+					var reset = new Button(OnReset) { text = "Reset", focusable = false };
+					reset.AddToClassList("chirp-console__button");
+					reset.AddToClassList("chirp-option__reset");
+					Controls.Add(reset);
+				}
 			}
 			else
 			{
@@ -103,6 +110,19 @@ namespace WhiteSparrow.Shared.Logging.Console
 			ShowError(null);
 		}
 
+		public override void OnHidden() => OnReleased();
+
+		private void OnReset()
+		{
+			m_Dragged = false;
+			CommandResult result = ChirpConsole.Reset(Entry);
+			if (result.Status == CommandStatus.Done)
+				ShowError(null);
+			else
+				ShowResult(result);
+			Restore();
+		}
+
 		private void OnChanged(ConsoleValue value, bool dragged)
 		{
 			if (m_Field.Problem != null)
@@ -112,8 +132,8 @@ namespace WhiteSparrow.Shared.Logging.Console
 				return;
 			}
 
-			// While a slider is dragged the value is set without a line in the log; letting go writes one.
-			CommandResult result = dragged ? CommandRunner.Run(Entry, value) : ChirpConsole.Run(Entry, value);
+			// While a slider is dragged the value is set without a line in the log, and is not stored; letting go does both.
+			CommandResult result = dragged ? CommandRunner.Preview(Entry, value) : ChirpConsole.Run(Entry, value);
 			m_Dragged = dragged;
 			if (result.Status == CommandStatus.Done)
 			{

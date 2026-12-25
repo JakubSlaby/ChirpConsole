@@ -41,6 +41,15 @@ namespace WhiteSparrow.Shared.Logging.Console
 		[ConsoleCommand("Clear", Release = true, Description = "Forgets every line of the log.")]
 		internal static void Clear() => ChirpConsole.Store?.Clear();
 
+		[ConsoleCommand("Reset", Release = true, Description = "Sets a stored option to its default and forgets the stored value.")]
+		internal static void Reset(string name)
+		{
+			if (ConsoleRegistry.TryGet(name, out ConsoleEntry entry))
+				ChirpConsole.Report(CommandRunner.Reset(entry));
+			else
+				ChirpConsole.Write(LogLevel.Error, "  " + CommandRunner.DescribeUnknown(name));
+		}
+
 		private static string Summary(ConsoleEntry entry)
 		{
 			string signature = CommandSuggestions.Signature(entry);
