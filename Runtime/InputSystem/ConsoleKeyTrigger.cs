@@ -20,12 +20,17 @@ namespace WhiteSparrow.Shared.Logging.Console
 		[NoAutoStaticsCleanup]
 		public static Key Key { get; set; } = c_DefaultKey;
 
+		// So that the name is made once and not every frame.
+		private Key m_Shown = Key.None;
+		private string m_ShownName = nameof(Key.None);
+
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 		private static void Create()
 		{
 			var target = new GameObject("Chirp Console Key") { hideFlags = HideFlags.HideInHierarchy };
 			DontDestroyOnLoad(target);
 			target.AddComponent<ConsoleKeyTrigger>();
+			target.AddComponent<HotkeyTrigger>();
 		}
 
 #if UNITY_EDITOR
@@ -35,6 +40,14 @@ namespace WhiteSparrow.Shared.Logging.Console
 
 		private void Update()
 		{
+			if (m_Shown != Key)
+			{
+				m_Shown = Key;
+				m_ShownName = Key.ToString();
+			}
+
+			ChirpConsole.ToggleKeyName = m_ShownName;
+
 			Keyboard keyboard = Keyboard.current;
 			if (keyboard == null || Key == Key.None)
 			{

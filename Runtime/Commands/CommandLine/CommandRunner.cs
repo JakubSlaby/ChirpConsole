@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -24,12 +25,16 @@ namespace WhiteSparrow.Shared.Logging.Console
 	/// <summary>What a run gave.</summary>
 	internal readonly struct CommandResult
 	{
-		public CommandResult(CommandStatus status, string text, ConsoleParameter parameter = null)
+		public CommandResult(CommandStatus status, string text, ConsoleParameter parameter = null, Exception exception = null)
 		{
 			Status = status;
 			Text = text;
 			Parameter = parameter;
+			Exception = exception;
 		}
+
+		/// <summary>What the member threw, for <see cref="CommandStatus.Threw"/>.</summary>
+		public Exception Exception { get; }
 
 		public CommandStatus Status { get; }
 
@@ -94,8 +99,37 @@ namespace WhiteSparrow.Shared.Logging.Console
 			catch (Exception exception)
 			{
 				Debug.LogException(exception);
-				return new CommandResult(CommandStatus.Threw, $"'{entry.TypedName}' threw {exception.GetType().Name}.");
+				return new CommandResult(CommandStatus.Threw, $"'{entry.TypedName}' threw {exception.GetType().Name}.", exception: exception);
 			}
+		}
+
+		/// <summary>The line that would run an entry with these values. Trailing values that are the default are left out.</summary>
+		public static string Describe(ConsoleEntry entry, params ConsoleValue[] arguments)
+		{
+			int count = arguments.Length;
+			while (!entry.IsOption && count > 0 && count <= entry.Parameters.Count && entry.Parameters[count - 1].IsOptional && arguments[count - 1].Equals(entry.Parameters[count - 1].Default))
+				count--;
+
+			var line = new StringBuilder(entry.TypedName);
+			for (int i = 0; i < count; i++)
+			{
+				ConsoleParameter parameter = entry.IsOption ? entry.Value : entry.Parameters[i];
+				line.Append(' ').Append(CommandTokenizer.Quote(TextOf(parameter, arguments[i])));
+			}
+
+			return line.ToString();
+		}
+
+		private static string TextOf(ConsoleParameter parameter, in ConsoleValue value)
+		{
+			if (value.Kind != ConsoleValueKind.Object)
+				return parameter.ToText(value);
+
+			Object target = value.AsObject;
+			if (target == null)
+				return "null";
+			Transform transform = target is Component component ? component.transform : ((GameObject)target).transform;
+			return SceneObjects.PathOf(transform);
 		}
 
 		// Before the member is called, so that an exception out of the call is always the member's own.

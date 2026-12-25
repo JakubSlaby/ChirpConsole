@@ -22,6 +22,8 @@ namespace WhiteSparrow.Shared.Logging.Console
 		private readonly TextField m_Field;
 		private readonly VisualElement m_List;
 		private readonly Label m_Header;
+		private readonly Label m_All;
+		private readonly ObjectPicker m_Picker;
 		private readonly Row[] m_Rows = new Row[CommandSuggestions.c_Max];
 		private readonly CommandSuggestions m_Suggestions = new CommandSuggestions();
 		private readonly List<string> m_History = new List<string>();
@@ -33,8 +35,9 @@ namespace WhiteSparrow.Shared.Logging.Console
 		private bool m_Moved;
 		private bool m_TakeFocus;
 
-		public CommandLineField()
+		public CommandLineField(ObjectPicker picker)
 		{
+			m_Picker = picker;
 			name = "chirp-console-command-line";
 			AddToClassList("chirp-command-line");
 
@@ -72,6 +75,16 @@ namespace WhiteSparrow.Shared.Logging.Console
 					});
 				m_List.Add(m_Rows[i]);
 			}
+
+			m_All = AddLabel(m_List, "chirp-suggestions__all");
+			m_All.text = "All objects…  (F1)";
+			m_All.pickingMode = PickingMode.Position;
+			m_All.RegisterCallback<PointerDownEvent>(evt =>
+			{
+				if (evt.button == 0)
+					OpenPicker();
+				Swallow(evt);
+			});
 
 			// Before the field sees them: it would move the focus on Tab and leave it on Enter.
 			RegisterCallback<KeyDownEvent>(OnKeyDown, TrickleDown.TrickleDown);
@@ -156,6 +169,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 			m_List.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
 			m_Header.text = m_Suggestions.Header ?? "";
 			m_Header.style.display = m_Suggestions.Header != null ? DisplayStyle.Flex : DisplayStyle.None;
+			m_All.style.display = m_Suggestions.ObjectParameter != null ? DisplayStyle.Flex : DisplayStyle.None;
 			for (int i = 0; i < m_Rows.Length; i++)
 			{
 				m_Rows[i].Show(i < items.Count ? items[i] : default, i < items.Count);
@@ -192,6 +206,27 @@ namespace WhiteSparrow.Shared.Logging.Console
 			}
 		}
 
+		// The full list in place of the short one. The field loses the keys, and with them the suggestions, so what they said is kept here.
+		private void OpenPicker()
+		{
+			if (!ShowsSuggestions || m_Suggestions.ObjectParameter == null)
+				return;
+
+			ConsoleParameter parameter = m_Suggestions.ObjectParameter;
+			string before = m_Suggestions.Before;
+			bool runs = m_Suggestions.PickRuns && !parameter.IsOptional;
+			CloseSuggestions();
+			m_Picker.Open(parameter, picked =>
+			{
+				// First, so that the caret can be put at the end.
+				m_Field.Focus();
+				if (runs)
+					Run(before + CommandTokenizer.Quote(picked.Path), before, picked.Target);
+				else
+					Text = before + CommandTokenizer.Quote(picked.Path) + " ";
+			}, m_Field);
+		}
+
 		private void Enter()
 		{
 			if (HasItems && (m_Moved || (m_Suggestions.AsksForTarget && !m_Suggestions.NamesTarget)))
@@ -217,21 +252,10 @@ namespace WhiteSparrow.Shared.Logging.Console
 
 			ChirpConsole.Write(LogLevel.Log, "> " + typed);
 			CommandResult result = CommandRunner.Run(line, target);
-			switch (result.Status)
-			{
-				case CommandStatus.Done:
-					if (result.Text != null)
-						ChirpConsole.Write(LogLevel.Info, "  " + result.Text);
-					break;
-				case CommandStatus.Failed:
-					ChirpConsole.Write(LogLevel.Error, "  " + result.Text);
-					break;
-				case CommandStatus.NeedsTarget:
-					ChirpConsole.Write(LogLevel.Warning, "  " + result.Text);
-					// The line with a space after it lists the fitting objects.
-					Text = typed + " ";
-					break;
-			}
+			ChirpConsole.Report(result);
+			// The line with a space after it lists the fitting objects.
+			if (result.Status == CommandStatus.NeedsTarget)
+				Text = typed + " ";
 
 			Submitted?.Invoke();
 		}
@@ -278,6 +302,9 @@ namespace WhiteSparrow.Shared.Logging.Console
 				case KeyCode.Tab:
 					if (HasItems && !evt.shiftKey)
 						Text = m_Suggestions.Items[m_Marked].Line;
+					break;
+				case KeyCode.F1:
+					OpenPicker();
 					break;
 				case KeyCode.Return:
 				case KeyCode.KeypadEnter:

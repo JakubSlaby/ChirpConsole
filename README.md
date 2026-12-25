@@ -2,7 +2,7 @@
 
 An in-game console for [Chirp](https://github.com/JakubSlaby/Chirp). Press the backquote key in Play mode and the log opens over the game: one tight line
 per log, and the full text of the selected one below. A toolbar narrows the log by level, channel and text, and a command line under the log runs the
-game's own commands.
+game's own commands. An *Options* tab shows the same commands and options as controls, and an option or command can have a hotkey.
 
 ## Installing
 
@@ -35,6 +35,8 @@ or the panel's sorting order (1000).
 
 Each Play session starts with an empty log. The console does not block the game's own input.
 
+The window has two tabs, *Logs* (the log and the command line) and [*Options*](#the-options-tab). It opens on the tab it was closed on.
+
 ## The log
 
 A row shows the time of day, a bar in the colour of the level, the channel, the first line of the message, and how often it repeated (`x14`). Rich-text
@@ -58,8 +60,8 @@ after that. Selecting a line makes strings, for that line only.
 | Levels | A button for each of Debug, Log, Info and Warning, and one Error button for Assert, Error and Exception. A click shows or hides; Alt and a click leaves only that one. A captured `Debug.Log` line is at the Debug level. |
 | Counts | On each button: the lines at that level since the log was last cleared, repeats and dropped lines included. The filter does not change them. |
 | Channels | *Channels* lists the channels seen so far, by name, each with a box, under *All* and *None*. *Default* stands for lines of no channel. A channel first seen later is shown. |
-| Search | Lines whose message or channel name contains the text. Ctrl+F or Cmd+F goes to the field. |
-| Escape | Closes the command line's suggestions if they are open, else the channel menu, else empties the search, else closes the console. |
+| Search | Lines whose message or channel name contains the text. Ctrl+F or Cmd+F goes to the search of the open tab. |
+| Escape | On *Logs*: closes the command line's suggestions if they are open, else the channel menu, else empties the search, else closes the console. |
 | Clear | Forgets every line. |
 
 The search ignores case for the ASCII letters only; other letters match only as written. It does not look in stack traces. It reads the message as it was
@@ -98,6 +100,7 @@ into the line instead.
 | Key | |
 | --- | --- |
 | Tab | Takes the marked suggestion into the line. |
+| F1 | Where a scene object is expected: opens the [object picker](#picking-an-object), as a click on *All objects…* under the suggestions does. |
 | Up, Down | Move the mark while there are suggestions; otherwise go through the last 32 lines of this Play session. |
 | Enter | Runs the line. It takes the marked suggestion instead when the arrows moved the mark, or when an object is asked for and the line does not name one. |
 | Escape | Closes the suggestions. |
@@ -106,6 +109,52 @@ Suggestions are names that start with the text, then names with a part that does
 show the command's parameters and the values of the argument at the end, where there are values to choose from: an enum, a `bool` or a scene object.
 
 Built in, in every build that has the console: `help` lists everything, `help <name>` describes one, and `clear` empties the log.
+
+## The options tab
+
+Every entry of the registry, in groups by the first part of its path. A group can be folded. The search takes words and keeps the rows whose typed name,
+path or description has all of them.
+
+| Entry | Row |
+| --- | --- |
+| `bool` | A box. |
+| `int`, `float` | A field, with a slider when `[ConsoleRange]` gives both ends. |
+| `string`, enum, scene object | A field, a dropdown, a button that opens the picker. |
+| Read-only option | Its value, as text. |
+| Command | A field per parameter and *Run*. *Run* first asks for a scene object that is still missing. |
+
+- A change takes effect at once and is written to the log as the command line writes it. Dragging a slider writes one line, when it is let go.
+- Values are read four times a second while the tab is shown, and not at all otherwise. A field being typed into is left alone.
+- A result, or an error, shows at the end of the row for two seconds. A getter that throws marks its row red, is logged once, and is not read again until
+  the tab is shown again.
+- Resting the pointer on a row shows its description and typed name.
+- With more than 30 entries, the groups past the first 30 rows start folded, and a group's rows are made when it is first unfolded or searched.
+- Escape closes the picker, else empties the search, else closes the console.
+
+## Picking an object
+
+The picker lists the objects of the loaded scenes that fit a parameter, each with its path, with a search field. *Inactive* (off at first) includes the
+inactive ones. Up, Down and Enter, or a click, pick one; Escape closes it. A pick on the command line runs a command that was only waiting for it, and
+otherwise puts the object's path into the line. It shows everything that fits, where the suggestions under the command line show eight.
+
+## Hotkeys
+
+```csharp
+[ConsoleCommand("Time/Freeze", Hotkey = "Ctrl+F9")]
+internal static void Freeze() => Time.timeScale = 0;
+
+[ConsoleOption(Hotkey = "Ctrl+Shift+H")]
+internal static bool DrawHits { get; set; }
+```
+
+A hotkey runs a command whose parameters are all optional, with their defaults, or flips a `bool` option. It works while the console is open or closed,
+but not while a text field of the console has the keys. It needs the Input System package and an installed console.
+
+| | |
+| --- | --- |
+| Written as | Modifiers `Ctrl`, `Shift`, `Alt`, `Cmd`, then one key, joined by `+`. The key is a name of the Input System's `Key` (`F9`, `H`, `Space`), a digit, or `` ` ``, `Esc`, `Return`, `Del`, `Up`, `Down`, `Left`, `Right`. |
+| Modifiers | Exactly the ones named: `Ctrl+F9` does not fire on `Ctrl+Shift+F9`. `Cmd` is not `Ctrl`. |
+| Refused, with a warning | A text that cannot be read, the key that opens the console (with any modifiers), and a hotkey that another entry already has: the first keeps it. |
 
 ## The log store
 
@@ -122,7 +171,8 @@ oldest lines go first. Storing a line allocates nothing.
 ## Commands and options
 
 Mark a member, and it is an entry in the console's registry when the game starts, with no reflection: a Roslyn generator in the package writes the code
-that adds it. They are run from the [command line](#the-command-line), or from code through `ConsoleRegistry`.
+that adds it. They are run from the [command line](#the-command-line), the [options tab](#the-options-tab), a
+[hotkey](#hotkeys), or from code through `ConsoleRegistry`.
 
 An assembly needs a reference to `WhiteSparrow.Logging.Console.Commands` in its asmdef, and nothing else of the console. Code outside any asmdef has it already.
 The namespace is `WhiteSparrow.Shared.Logging.Console`.
@@ -158,7 +208,8 @@ internal static class HitOptions
 | Types | `int`, `float`, `bool`, `string` and any enum. A command's parameter can also be a `GameObject` or a class derived from `MonoBehaviour`. |
 | Parameters | Default values are kept. `[ConsoleRange(min, max)]` limits an `int` or `float`, option or parameter, in the console; the registry does not enforce it on code. |
 | Result | Whatever a command returns is turned into text. |
-| `Hotkey`, `Storage`, `ApplyAfterSceneLoad` | Accepted and kept on the entry. Nothing acts on them yet. |
+| `Hotkey` | See [Hotkeys](#hotkeys). |
+| `Storage`, `ApplyAfterSceneLoad` | Accepted and kept on the entry. Nothing acts on them yet. |
 
 ### Options objects
 

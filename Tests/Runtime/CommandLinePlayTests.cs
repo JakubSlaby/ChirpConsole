@@ -169,6 +169,15 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 		}
 
 		[UnityTest]
+		public IEnumerator TheCaretShowsOnTheDarkField()
+		{
+			yield return null;
+#pragma warning disable CS0618 // Only the style sheet sets it, and there is no other way to read what it got.
+			Assert.Greater(m_Field.textSelection.cursorColor.grayscale, 0.5f);
+#pragma warning restore CS0618
+		}
+
+		[UnityTest]
 		public IEnumerator UpAndDownGoThroughWhatWasTyped()
 		{
 			Run("chirp-tests.play-value 1");

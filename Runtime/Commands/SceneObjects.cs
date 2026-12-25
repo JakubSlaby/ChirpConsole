@@ -55,7 +55,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 			target.RemoveAll(found => !string.Equals(byPath ? found.Path : found.Name, text, StringComparison.OrdinalIgnoreCase));
 		}
 
-		private static string PathOf(Transform transform)
+		internal static string PathOf(Transform transform)
 		{
 			string path = transform.name;
 			for (Transform parent = transform.parent; parent != null; parent = parent.parent)
