@@ -17,6 +17,15 @@
 	padding: 0;
 }
 
+/* Text fields. The theme's caret is dark, and a placeholder takes the colour of typed text. */
+.chirp-console .unity-text-element {
+	--unity-cursor-color: rgb(240, 242, 245);
+}
+
+.chirp-console .unity-base-text-field__input.unity-base-text-field__input--placeholder {
+	color: rgb(108, 114, 126);
+}
+
 .chirp-console__title {
 	flex-direction: row;
 	flex-shrink: 0;
