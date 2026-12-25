@@ -53,9 +53,17 @@ namespace WhiteSparrow.Shared.Logging.Console
 		/// <param name="height">The screen's height in pixels.</param>
 		public static float ScaleFor(float dpi, int height)
 		{
-			float scale = Mathf.Min(Mathf.Round(dpi / c_ReferenceDpi / c_ScaleStep), Mathf.Floor(height / c_MinHeight / c_ScaleStep)) * c_ScaleStep;
-			return Mathf.Clamp(scale, c_MinScale, c_MaxScale);
+			float scale = Mathf.Round(dpi / c_ReferenceDpi / c_ScaleStep) * c_ScaleStep;
+			return Mathf.Clamp(Mathf.Min(scale, LargestScaleFor(height)), c_MinScale, c_MaxScale);
 		}
+
+		/// <summary>The scale a stored <c>Console/Scale</c> is applied at on a screen: the same, but never so large that fewer than 360 units fit.</summary>
+		/// <param name="scale">The setting, from 1 to 3.</param>
+		/// <param name="height">The screen's height in pixels.</param>
+		public static float LimitScale(float scale, int height) => Mathf.Max(c_MinScale, Mathf.Min(scale, LargestScaleFor(height)));
+
+		// In quarter steps, so that the limit is a scale the setting can have.
+		private static float LargestScaleFor(int height) => Mathf.Floor(height / c_MinHeight / c_ScaleStep) * c_ScaleStep;
 
 		private void OnEnable()
 		{
@@ -103,7 +111,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 			// What tests set comes first, then Console/Scale, then the screen.
 			float scale =
 				ChirpConsole.ScaleOverride > 0 ? ChirpConsole.ScaleOverride
-				: ConsoleSettings.Scale > 0 ? ConsoleSettings.Scale
+				: ConsoleSettings.Scale > 0 ? LimitScale(ConsoleSettings.Scale, Screen.height)
 				: ScaleFor(Screen.dpi, Screen.height);
 			if (!Mathf.Approximately(m_Panel.scale, scale))
 				m_Panel.scale = scale;

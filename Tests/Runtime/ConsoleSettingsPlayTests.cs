@@ -109,7 +109,12 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 
 			ChirpConsole.ScaleOverride = 0;
 			yield return Frames();
-			Assert.AreEqual(2, panel.scale);
+			Assert.AreEqual(ConsoleBehaviour.LimitScale(2, Screen.height), panel.scale);
+
+			ConsoleSettings.Scale = 3;
+			yield return Frames();
+			Assert.AreEqual(ConsoleBehaviour.LimitScale(3, Screen.height), panel.scale, "no larger than the screen has room for");
+			Assert.AreEqual(3, ConsoleSettings.Scale, "the setting stays as set");
 
 			ConsoleSettings.Scale = 1;
 			yield return Frames();
@@ -119,6 +124,14 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 			yield return Frames();
 			Assert.AreEqual(ConsoleBehaviour.ScaleFor(Screen.dpi, Screen.height), panel.scale, "0 follows the screen");
 		}
+
+		[TestCase(3, 720, 2)]
+		[TestCase(3, 1080, 3)]
+		[TestCase(2.5f, 800, 2)]
+		[TestCase(1.5f, 720, 1.5f)]
+		[TestCase(3, 200, 1)]
+		public void AScaleWithoutRoomIsAppliedAtTheLargestThatFits(float setting, int height, float expected) =>
+			Assert.AreEqual(expected, ConsoleBehaviour.LimitScale(setting, height));
 
 		[Test]
 		public void TheScaleGoesInQuarterStepsFromOne()

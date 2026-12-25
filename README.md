@@ -49,7 +49,7 @@ tags and Chirp's markdown marks are taken out. A row shows at most 512 bytes.
 - **Selecting** a line shows all of it below: the full time, the message with its formatting, and the stack trace. *Copy* puts it on the clipboard as plain
   text. Chirp records a stack trace from `Assert` up, so other lines have none.
 - **Size:** the panel scales with the screen's density, from 1 at 96 dpi to 3, and less where the screen would hold fewer than 360 units of height.
-  [`Console/Scale`](#the-consoles-settings) sets it instead.
+  [`Console/Scale`](#the-consoles-settings) sets it instead, within the same 360 units.
 
 Chirp 0.13 passes on an exception's message but not its type, so that is what a row shows.
 
@@ -326,7 +326,7 @@ In the group `Console`, kept in PlayerPrefs, and in every build that has the con
 | --- | --- | --- |
 | `Console/Time` | `Off`, `Clock` (time of day), `SinceLaunch` (seconds since the game started). Off gives the column to the message. | `Clock` |
 | `Console/Pause Game` | on, off. There while a [host](#the-host) is set. | off |
-| `Console/Scale` | 0 follows the screen; otherwise 1 to 3 in quarter steps. A slider applies it when it is let go. | 0 |
+| `Console/Scale` | 0 follows the screen; otherwise 1 to 3 in quarter steps. A slider applies it when it is let go. No more is applied than leaves 360 units of height; the setting stays as set. | 0 |
 
 ## Tests
 
