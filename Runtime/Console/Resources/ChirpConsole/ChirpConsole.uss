@@ -698,6 +698,11 @@
 	height: 17px;
 }
 
+/* The theme leaves a wide gap before the arrow, which cuts a longer value off. */
+.chirp-console .unity-base-popup-field__text {
+	margin-right: 2px;
+}
+
 .chirp-console .chirp-value__pick {
 	min-width: 36px;
 	max-width: 140px;
