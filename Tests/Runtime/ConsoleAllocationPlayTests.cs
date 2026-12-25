@@ -81,8 +81,8 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 				TestContext.WriteLine($"Allocations per {messages.Length} lines over {c_Frames} frames: {allocations.Rounds}; {allocations.Count} with no lines.");
 				Assert.IsTrue(list.Following, $"the list stopped following the newest line: {binds} rows were bound and {store.Dropped} lines dropped; {allocations.Rounds}");
 				Assert.Greater(store.Dropped, 0, "the store must be full");
-				Assert.GreaterOrEqual(binds, filtered ? messages.Length / 4 : messages.Length, $"the lines must have reached the rows, but {binds} rows were bound; following: {list.Following}");
-				Assert.IsTrue(settled, $"the frames with lines never stopped allocating: {allocations.Rounds}");
+				Assert.GreaterOrEqual(binds, filtered ? messages.Length / 4 : messages.Length, "the lines must have reached the rows");
+				Assert.IsTrue(settled, allocations.Rounds);
 			}
 		}
 	}

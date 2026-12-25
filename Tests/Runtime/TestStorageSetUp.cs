@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using Unity.Scripting.LifecycleManagement;
 
 namespace WhiteSparrow.Shared.Logging.Console.Tests
 {
@@ -9,6 +10,7 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 	[SetUpFixture]
 	public class TestStorageSetUp
 	{
+		[NoAutoStaticsCleanup]
 		internal static MemoryOptionStorage Storage { get; private set; }
 
 		[OneTimeSetUp]

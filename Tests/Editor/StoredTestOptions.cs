@@ -1,3 +1,5 @@
+using Unity.Scripting.LifecycleManagement;
+
 namespace WhiteSparrow.Shared.Logging.Console.Tests
 {
 	internal enum StoredTestMode
@@ -40,9 +42,11 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 	internal static class StoredTestMembers
 	{
 		[ConsoleOption("Chirp Stored Static/Set Back", Storage = StoredTestOptions.c_Storage)]
+		[NoAutoStaticsCleanup]
 		internal static int SetBack = 1;
 
 		[ConsoleOption("Chirp Stored Static/Kept", Storage = StoredTestOptions.c_Storage)]
+		[NoAutoStaticsCleanup]
 		internal static int Kept = 1;
 	}
 }

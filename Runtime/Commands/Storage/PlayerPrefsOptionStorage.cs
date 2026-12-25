@@ -5,6 +5,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 	/// <summary>The built-in storage, <see cref="ConsoleStorage.PlayerPrefs"/>. A bool is kept as the number 0 or 1.</summary>
 	public sealed class PlayerPrefsOptionStorage : IConsoleOptionStorage
 	{
+		/// <inheritdoc />
 		public bool TryRead(string key, ConsoleValueKind kind, out ConsoleValue value)
 		{
 			value = default;
@@ -40,6 +41,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 			return true;
 		}
 
+		/// <inheritdoc />
 		public void Write(string key, in ConsoleValue value)
 		{
 			switch (value.Kind)
@@ -61,8 +63,10 @@ namespace WhiteSparrow.Shared.Logging.Console
 			}
 		}
 
+		/// <inheritdoc />
 		public void Delete(string key) => PlayerPrefs.DeleteKey(key);
 
+		/// <inheritdoc />
 		public void Flush() => PlayerPrefs.Save();
 	}
 }
