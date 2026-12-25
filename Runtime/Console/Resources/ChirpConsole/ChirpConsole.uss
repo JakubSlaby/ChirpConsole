@@ -677,7 +677,7 @@
 	display: none;
 }
 
-.chirp-console .chirp-value__dropdown {
+.chirp-console .chirp-value__dropdown > .unity-base-popup-field__input {
 	margin-left: 0;
 }
 
