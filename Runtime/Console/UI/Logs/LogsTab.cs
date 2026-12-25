@@ -2,7 +2,7 @@ using UnityEngine.UIElements;
 
 namespace WhiteSparrow.Shared.Logging.Console
 {
-	/// <summary>The log: the toolbar, the list, the selected line in full below it, and a divider to drag between those two.</summary>
+	/// <summary>The log: the toolbar, the list, the selected line in full below it with a divider to drag between those two, and the command line.</summary>
 	/// <remarks>
 	/// <b>Never register a <c>ChangeEvent&lt;string&gt;</c> callback on this element, on anything above it, or on anything else above the rows.</b>
 	/// When something up the tree listens for one, every row that gets a new text makes a string for the event, and the log allocates with every line.
@@ -34,6 +34,12 @@ namespace WhiteSparrow.Shared.Logging.Console
 			split.Add(List);
 			split.Add(Detail);
 			Add(split);
+
+			// Beside the rows, never around them: the field's change events must pass no ancestor of theirs that listens.
+			CommandLine = new CommandLineField();
+			CommandLine.Submitted += List.ScrollToEnd;
+			CommandLine.RegisterCallback<FocusInEvent>(_ => Channels.Close());
+			Add(CommandLine);
 			// Last, so that it is drawn over the list.
 			Add(Channels);
 
@@ -41,6 +47,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 			RegisterCallback<PointerDownEvent>(OnPointerDown, TrickleDown.TrickleDown);
 		}
 
+		public CommandLineField CommandLine { get; }
 		public LogToolbar Toolbar { get; }
 		public ChannelMenu Channels { get; }
 
@@ -57,6 +64,9 @@ namespace WhiteSparrow.Shared.Logging.Console
 		/// <summary>Called once a frame while the tab is on screen.</summary>
 		public void Tick()
 		{
+			// First, so that the field has the keys before the list is given them.
+			CommandLine.Tick();
+
 			// After a click that left nothing with the keys, the list has them. When the console opens, the command line takes them.
 			if (m_FocusList)
 			{

@@ -37,17 +37,11 @@ namespace WhiteSparrow.Shared.Logging.Console
 
 			Logs = new LogsTab(store);
 			Add(Logs);
-
-			// Below the tab and beside it: the log's rows must have no ancestor that the field's change events reach.
-			CommandLine = new CommandLineField();
-			CommandLine.Submitted += Logs.List.ScrollToEnd;
-			CommandLine.RegisterCallback<FocusInEvent>(_ => Logs.Channels.Close());
-			Add(CommandLine);
 		}
 
 		public LogsTab Logs { get; }
 
-		public CommandLineField CommandLine { get; }
+		public CommandLineField CommandLine => Logs.CommandLine;
 
 		/// <summary>Called each time the window is put on screen.</summary>
 		public void OnOpened() => CommandLine.OnOpened();
@@ -63,11 +57,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 		}
 
 		/// <summary>Called once a frame while the window is on screen.</summary>
-		public void Tick()
-		{
-			CommandLine.Tick();
-			Logs.Tick();
-		}
+		public void Tick() => Logs.Tick();
 
 		private void OnKeyDown(KeyDownEvent evt)
 		{
