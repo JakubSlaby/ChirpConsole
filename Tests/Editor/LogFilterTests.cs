@@ -190,9 +190,12 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 		{
 			Add(100);
 			m_Filter.Search = "grunt";
+			// Two messages in turn: the same one again would only be counted on its line, and there would be nothing new to test.
+			string[] messages = { "Grunt one", "Grunt two" };
+			int next = 0;
 			Action step = () =>
 			{
-				m_Store.Append(LogLevel.Log, m_Channels[1], 1, "Grunt".AsSpan(), default);
+				m_Store.Append(LogLevel.Log, m_Channels[1], 1, messages[next++ % 2].AsSpan(), default);
 				m_Filter.Update();
 			};
 			step();
@@ -202,7 +205,9 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 					step();
 			};
 
+			long tested = m_Filter.TestedCount;
 			Assert.That(repeated, Is.Not.AllocatingGCMemory());
+			Assert.GreaterOrEqual(m_Filter.TestedCount - tested, 200, "every step must have tested a line");
 		}
 
 		[Test]
@@ -221,11 +226,30 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 				m_Store.Append(LogLevel.Log, m_Channels[i % 3], i, line, default);
 			}
 
-			// Each pass needs a change to the filter. The strings are made here and not while measuring.
-			string[] searches = { "no such text", "NO SUCH TEXT" };
-			foreach (string search in searches)
+			// Each pass needs a change to the filter, so each search has two spellings that find the same, which is nothing. The first letter of one is
+			// rare in the lines and of the other common, and a search costs more the more places look like its start. The strings are made here and
+			// not while measuring.
+			TimePasses("no such text", "NO SUCH TEXT");
+			string[] searches = { "s spread q", "S SPREAD Q" };
+			TimePasses(searches[0], searches[1]);
+
+			int next = 0;
+			Assert.That(
+				() =>
+				{
+					m_Filter.Search = searches[next++ % 2];
+					m_Filter.Update();
+				},
+				Is.Not.AllocatingGCMemory()
+			);
+		}
+
+		private void TimePasses(string search, string otherSpelling)
+		{
+			string[] searches = { search, otherSpelling };
+			foreach (string warmUp in searches)
 			{
-				m_Filter.Search = search;
+				m_Filter.Search = warmUp;
 				m_Filter.Update();
 			}
 
@@ -245,16 +269,8 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 			}
 
 			Assert.AreEqual(tested + (long)c_Passes * m_Store.Count, m_Filter.TestedCount, "every pass must be a full one");
-			TestContext.WriteLine($"Full pass over {m_Store.Count} lines, {m_Store.Count * 256} bytes of text: {total / c_Passes:F2} ms on average, {slowest:F2} ms at most.");
-
-			int next = 0;
-			Assert.That(
-				() =>
-				{
-					m_Filter.Search = searches[next++ % 2];
-					m_Filter.Update();
-				},
-				Is.Not.AllocatingGCMemory()
+			TestContext.WriteLine(
+				$"Full pass over {m_Store.Count} lines, {m_Store.Count * 256} bytes of text, searching \"{search}\": {total / c_Passes:F2} ms on average, {slowest:F2} ms at most."
 			);
 		}
 

@@ -276,6 +276,11 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 			Fill(10);
 			yield return null;
 
+			// A button's own click does not fire with Alt held, which is why the level buttons listen for the event.
+			Click(m_Window.Q<Button>("chirp-console-clear"), EventModifiers.Alt);
+			yield return null;
+			Assert.AreEqual(10, m_Store.Count);
+
 			Click(m_Window.Q<Button>("chirp-console-clear"));
 			yield return null;
 
