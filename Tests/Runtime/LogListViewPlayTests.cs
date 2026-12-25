@@ -59,7 +59,7 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 
 				allocations.OnFrame = append;
 				int bindsBefore = m_List.BindCount;
-				yield return allocations.MeasureUntilSettled(frames, 12);
+				yield return allocations.MeasureUntilSettled(frames, 30);
 				int withLines = allocations.Count;
 				int binds = m_List.BindCount - bindsBefore;
 
@@ -263,7 +263,16 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 			LogRow row = VisibleRows().ElementAt(5);
 			long expected = row.Sequence;
 			Vector2 position = row.worldBound.center;
-			using (PointerDownEvent down = PointerDownEvent.GetPooled(new Event { type = EventType.MouseDown, mousePosition = position, button = 0 }))
+			using (
+				PointerDownEvent down = PointerDownEvent.GetPooled(
+					new Event
+					{
+						type = EventType.MouseDown,
+						mousePosition = position,
+						button = 0,
+					}
+				)
+			)
 				m_List.panel.visualTree.SendEvent(down);
 
 			Assert.AreEqual(expected, selected);

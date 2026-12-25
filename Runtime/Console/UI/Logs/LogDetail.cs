@@ -31,7 +31,12 @@ namespace WhiteSparrow.Shared.Logging.Console
 			bar.AddToClassList("chirp-log-detail__bar");
 			Add(bar);
 			m_Header = AddLabel(bar, "chirp-log-detail__header");
-			m_Copy = new Button(Copy) { name = "chirp-console-copy", text = "Copy", focusable = false };
+			m_Copy = new Button(Copy)
+			{
+				name = "chirp-console-copy",
+				text = "Copy",
+				focusable = false,
+			};
 			m_Copy.AddToClassList("chirp-console__button");
 			bar.Add(m_Copy);
 
@@ -123,10 +128,10 @@ namespace WhiteSparrow.Shared.Logging.Console
 			if (entry.RepeatCount > 1)
 				header.Append(" to ").Append(Time(entry.LastTicks)).Append(", ").Append(entry.RepeatCount).Append(" times");
 
-			header.Append("  ").Append(((LogLevel)entry.Level).ToString());
+			header.Append(" | ").Append(((LogLevel)entry.Level).ToString());
 			string channel = store.Channels.GetName(entry.Channel);
 			if (!string.IsNullOrEmpty(channel))
-				header.Append("  ").Append(channel);
+				header.Append(" | ").Append(channel);
 			m_Header.text = header.ToString();
 		}
 

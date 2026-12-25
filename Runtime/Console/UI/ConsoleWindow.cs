@@ -24,7 +24,13 @@ namespace WhiteSparrow.Shared.Logging.Console
 			logsButton.AddToClassList("chirp-console__tab--open");
 			tabs.Add(logsButton);
 
-			var close = new Button(ChirpConsole.Close) { name = "chirp-console-close", text = "×", tooltip = "Close", focusable = false };
+			var close = new Button(ChirpConsole.Close)
+			{
+				name = "chirp-console-close",
+				text = "×",
+				tooltip = "Close",
+				focusable = false,
+			};
 			close.AddToClassList("chirp-console__button");
 			title.Add(close);
 

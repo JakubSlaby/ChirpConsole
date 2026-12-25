@@ -224,12 +224,23 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 			Assert.AreEqual(m_Token, detail.MessageText);
 		}
 
-		[TestCase(0, 1)]
-		[TestCase(96, 1)]
-		[TestCase(130, 1.25f)]
-		[TestCase(220, 2.25f)]
-		[TestCase(600, 3)]
-		public void TheScaleFollowsTheScreensDensity(float dpi, float expected) => Assert.AreEqual(expected, ConsoleBehaviour.ScaleForDpi(dpi));
+		[TestCase(0, 1080, 1)]
+		[TestCase(96, 1080, 1)]
+		[TestCase(130, 1080, 1.25f)]
+		[TestCase(220, 1440, 2.25f)]
+		[TestCase(600, 2400, 3)]
+		[TestCase(303, 478, 1.25f)]
+		[TestCase(303, 200, 1)]
+		public void TheScaleFollowsTheScreen(float dpi, int height, float expected) => Assert.AreEqual(expected, ConsoleBehaviour.ScaleFor(dpi, height));
+
+		[Test]
+		public void DarkChannelColoursAreLiftedAndOthersKept()
+		{
+			Assert.AreEqual(Color.yellow, LogRow.Readable(Color.yellow));
+			Color blue = LogRow.Readable(new Color(0, 0, 0.7f));
+			Assert.Greater(blue.g, 0.3f);
+			Assert.Greater(blue.b, blue.g, "still blue");
+		}
 
 		private static ConsoleWindow Window() => UnityEngine.Object.FindAnyObjectByType<ConsoleBehaviour>(FindObjectsInactive.Include).Window;
 

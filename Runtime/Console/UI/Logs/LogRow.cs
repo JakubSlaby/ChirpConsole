@@ -11,6 +11,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 		public const int c_MaxMessageBytes = 512;
 
 		private const float c_HiddenY = -1000;
+		private const float c_MinLuminance = 0.42f;
 
 		private static readonly Color[] s_LevelColors =
 		{
@@ -71,6 +72,18 @@ namespace WhiteSparrow.Shared.Logging.Console
 		/// <summary>The colour a level's bar and text have.</summary>
 		public static Color LevelColor(byte level) => s_LevelColors[Math.Min(level, (byte)(s_LevelColors.Length - 1))];
 
+		/// <summary>The colour, mixed with white until it can be read on the dark window. Chirp picks channel colours without a background in mind.</summary>
+		public static Color Readable(Color color)
+		{
+			float luminance = 0.2126f * color.r + 0.7152f * color.g + 0.0722f * color.b;
+			if (luminance >= c_MinLuminance)
+				return color;
+
+			color = Color.Lerp(color, Color.white, (c_MinLuminance - luminance) / (1 - luminance));
+			color.a = 1;
+			return color;
+		}
+
 		/// <summary>Shows a line. Allocates nothing once the labels have grown to the texts they get.</summary>
 		public void Bind(long sequence, in LogEntry entry, string channel, Color channelColor, ReadOnlySpan<char> time, ReadOnlySpan<byte> message)
 		{
@@ -81,7 +94,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 			m_Level.style.backgroundColor = color;
 			m_Time.SetText(time);
 			m_Channel.text = channel ?? "";
-			m_Channel.style.color = channelColor;
+			m_Channel.style.color = Readable(channelColor);
 			m_Message.SetTextUtf8(message);
 			m_Message.style.color = color;
 

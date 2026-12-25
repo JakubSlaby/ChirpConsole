@@ -16,7 +16,7 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 	public class TextAllocationPlayTests
 	{
 		private const int c_Labels = 50;
-		private const int c_Rounds = 12;
+		private const int c_Rounds = 30;
 		private const int c_Frames = 120;
 		private const int c_Texts = 100;
 

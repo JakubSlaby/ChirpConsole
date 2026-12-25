@@ -16,6 +16,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 		private const float c_MinScale = 1;
 		private const float c_MaxScale = 3;
 		private const float c_ScaleStep = 0.25f;
+		private const float c_MinHeight = 360;
 
 		private UIDocument m_Document;
 		private PanelSettings m_Panel;
@@ -42,8 +43,19 @@ namespace WhiteSparrow.Shared.Logging.Console
 			return behaviour;
 		}
 
-		/// <summary>The panel scale for a screen density: 1 at 96 dpi, in quarter steps, between 1 and 3. A density of 0 means it is not known.</summary>
-		public static float ScaleForDpi(float dpi) => Mathf.Clamp(Mathf.Round(dpi / c_ReferenceDpi / c_ScaleStep) * c_ScaleStep, c_MinScale, c_MaxScale);
+		/// <summary>
+		/// The panel scale for a screen: 1 at 96 dpi, in quarter steps, between 1 and 3, and never so large that fewer than 360 units fit its height.
+		/// </summary>
+		/// <remarks>
+		/// The height counts because a density alone says nothing about the size: a small Game view on a dense monitor reports the monitor's.
+		/// </remarks>
+		/// <param name="dpi">The density; 0 when it is not known.</param>
+		/// <param name="height">The screen's height in pixels.</param>
+		public static float ScaleFor(float dpi, int height)
+		{
+			float scale = Mathf.Min(Mathf.Round(dpi / c_ReferenceDpi / c_ScaleStep), Mathf.Floor(height / c_MinHeight / c_ScaleStep)) * c_ScaleStep;
+			return Mathf.Clamp(scale, c_MinScale, c_MaxScale);
+		}
 
 		private void OnEnable()
 		{
@@ -69,7 +81,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 
 		private void ApplyScale()
 		{
-			float scale = ChirpConsole.ScaleOverride > 0 ? ChirpConsole.ScaleOverride : ScaleForDpi(Screen.dpi);
+			float scale = ChirpConsole.ScaleOverride > 0 ? ChirpConsole.ScaleOverride : ScaleFor(Screen.dpi, Screen.height);
 			if (!Mathf.Approximately(m_Panel.scale, scale))
 				m_Panel.scale = scale;
 		}

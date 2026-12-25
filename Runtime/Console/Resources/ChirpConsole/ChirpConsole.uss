@@ -107,6 +107,7 @@
 
 .chirp-log-list__scroller .unity-base-slider__dragger {
 	width: 6px;
+	min-height: 20px;
 	left: 2px;
 	border-width: 0;
 	border-radius: 3px;

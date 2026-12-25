@@ -8,3 +8,6 @@
 - A log store of fixed size that keeps every line Chirp submits, from any thread, with no allocation per line. A line equal to the one before it
   is counted instead of stored again.
 - A Chirp output that writes into that store.
+- The console window: `ChirpConsole.Install`, `Open`, `Close`, `Toggle`, `IsInstalled`, `IsOpen` and `OpenChanged`, set up with `ChirpConsoleSettings`.
+- The log list, one 16 px row per line, which allocates nothing for a new line, and a detail pane with the whole message, its stack trace and *Copy*.
+- `ConsoleKeyTrigger`, which opens and closes the console with the backquote key or another. Compiled when the Input System is installed.
