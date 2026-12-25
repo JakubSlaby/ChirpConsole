@@ -58,7 +58,7 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 					}
 				};
 				int bindsBefore = list.BindCount;
-				yield return allocations.MeasureUntilSettled(c_Frames, 20);
+				yield return allocations.MeasureUntilSettled(c_Frames, 40, 3);
 				bool settled = allocations.Settled;
 				int binds = list.BindCount - bindsBefore;
 

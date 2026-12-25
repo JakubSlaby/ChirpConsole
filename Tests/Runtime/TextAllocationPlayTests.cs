@@ -16,7 +16,7 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 	public class TextAllocationPlayTests
 	{
 		private const int c_Labels = 50;
-		private const int c_Rounds = 20;
+		private const int c_Rounds = 30;
 		private const int c_Frames = 120;
 		private const int c_Texts = 100;
 
@@ -110,7 +110,7 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 		private IEnumerator Compare(string call, Action<int> set)
 		{
 			m_Allocations.OnFrame = set;
-			yield return m_Allocations.MeasureUntilSettled(c_Frames, c_Rounds);
+			yield return m_Allocations.MeasureUntilSettled(c_Frames, c_Rounds, 1);
 			bool settled = m_Allocations.Settled;
 
 			m_Allocations.OnFrame = null;

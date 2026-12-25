@@ -21,8 +21,6 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 
 		private struct End { }
 
-		private const int c_CleanRounds = 3;
-
 		private readonly PlayerLoopSystem m_Original;
 		private readonly Recorder m_Recorder;
 		private int m_Target;
@@ -69,7 +67,7 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 		/// <summary>The counts of every round of <see cref="MeasureUntilSettled"/>, first to last.</summary>
 		public string Rounds { get; private set; } = "";
 
-		/// <summary>Whether the last <see cref="MeasureUntilSettled"/> ended in three rounds without an allocation.</summary>
+		/// <summary>Whether the last <see cref="MeasureUntilSettled"/> ended in enough rounds without an allocation.</summary>
 		public bool Settled { get; private set; }
 
 		/// <summary>Allocations over the measured frames.</summary>
@@ -90,7 +88,7 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 		}
 
 		/// <summary>
-		/// Measures the same frames again until three rounds in a row allocate nothing, at most <paramref name="rounds"/> times.
+		/// Measures the same frames again until <paramref name="cleanRounds"/> rounds in a row allocate nothing, at most <paramref name="rounds"/> times.
 		/// <see cref="Settled"/> says whether they did.
 		/// </summary>
 		/// <remarks>
@@ -98,18 +96,18 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 		/// before. How long that goes on depends on the timing of its text jobs, so no fixed warm-up is enough. A cost of the text or of our own code
 		/// is there in every round, and fails.
 		/// </remarks>
-		public IEnumerator MeasureUntilSettled(int frames, int rounds)
+		public IEnumerator MeasureUntilSettled(int frames, int rounds, int cleanRounds)
 		{
 			Rounds = "";
 			int clean = 0;
-			for (int i = 0; i < rounds && clean < c_CleanRounds; i++)
+			for (int i = 0; i < rounds && clean < cleanRounds; i++)
 			{
 				yield return Measure(frames);
 				Rounds += Count + " ";
 				clean = Count == 0 ? clean + 1 : 0;
 			}
 
-			Settled = clean == c_CleanRounds;
+			Settled = clean == cleanRounds;
 		}
 
 		public void Dispose()
