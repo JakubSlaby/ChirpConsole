@@ -254,6 +254,29 @@ namespace WhiteSparrow.Shared.Logging.Console
 			}
 		}
 
+		/// <summary>
+		/// Whether the line passes a filter: its level's bit is set in <paramref name="levels"/>, its channel is not hidden, and the search text is
+		/// empty, in the channel's name (<paramref name="nameMatches"/>) or in the message. Tested where the text lies, with no copy. False when the
+		/// line is gone.
+		/// </summary>
+		public bool Matches(long sequence, int levels, bool[] hiddenChannels, ReadOnlySpan<byte> needle, bool[] nameMatches)
+		{
+			lock (m_Lock)
+			{
+				if (!Contains(sequence))
+					return false;
+
+				ref LogEntry entry = ref m_Entries[Index((int)(sequence - m_FirstSequence))];
+				if ((levels & (1 << entry.Level)) == 0 || hiddenChannels[entry.Channel])
+					return false;
+
+				if (needle.IsEmpty || nameMatches[entry.Channel])
+					return true;
+
+				return Utf8Search.IndexOf(m_Text.AsSpan(Offset(entry), entry.MessageBytes), needle) >= 0;
+			}
+		}
+
 		/// <summary>Forgets every line and resets the level counts and <see cref="Dropped"/>. Channels and sequence numbers carry on.</summary>
 		public void Clear()
 		{

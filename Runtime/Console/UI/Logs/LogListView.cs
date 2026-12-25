@@ -5,8 +5,9 @@ using UnityEngine.UIElements;
 namespace WhiteSparrow.Shared.Logging.Console
 {
 	/// <summary>
-	/// The lines of a <see cref="LogStore"/>, one row each. It has only as many rows as fit, and a row belongs to a line by the line's sequence number
-	/// modulo the number of rows: a new line changes the text of one row and moves the others.
+	/// The lines of a <see cref="LogStore"/> that pass a <see cref="LogFilter"/>, one row each. It has only as many rows as fit, and a row belongs to
+	/// a line by the line's number modulo the number of rows: a new line changes the text of one row and moves the others. The number is the sequence
+	/// number while nothing is filtered, and the filter's own otherwise, which has no gaps either.
 	/// </summary>
 	/// <remarks>
 	/// Unity's <c>ListView</c> is keyed by index. Once the store is full each new line moves every index, so it would rebind every visible row.
@@ -20,6 +21,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 		private const int c_SourceBytes = 2 * LogRow.c_MaxMessageBytes;
 
 		private readonly LogStore m_Store;
+		private readonly VisualElement m_Empty;
 		private readonly VisualElement m_Viewport;
 		private readonly Scroller m_Scroller;
 		private readonly byte[] m_Source = new byte[c_SourceBytes];
@@ -31,10 +33,16 @@ namespace WhiteSparrow.Shared.Logging.Console
 		// The place in the log: the first line in view and how much of it is above the edge. It survives the store dropping older lines.
 		private long m_Anchor;
 		private float m_AnchorOffset;
+		// Where the selected line was when it was last in the list, so that a change of the filter can put it back there.
+		private bool m_SelectedInView;
+		private double m_SelectedY;
 		private bool m_Following = true;
 
+		// The lines listed, as of the last refresh: all of the store's from m_First, or the filter's.
+		private bool m_Filtered;
 		private long m_First;
 		private int m_Count;
+		private int m_Revision;
 		private double m_Top;
 		private int m_Version = -1;
 		private int m_Generation;
@@ -43,9 +51,12 @@ namespace WhiteSparrow.Shared.Logging.Console
 		private bool m_SyncingScroller;
 		private long m_Selected = -1;
 
-		public LogListView(LogStore store)
+		/// <param name="filter">A filter over the same store; null for one of the list's own, which lets everything pass until it is changed.</param>
+		public LogListView(LogStore store, LogFilter filter = null)
 		{
 			m_Store = store;
+			Filter = filter ?? new LogFilter(store);
+			m_Revision = Filter.Revision;
 			m_Generation = store.Generation;
 			AddToClassList("chirp-log-list");
 			focusable = true;
@@ -58,6 +69,21 @@ namespace WhiteSparrow.Shared.Logging.Console
 			m_Scroller.AddToClassList("chirp-log-list__scroller");
 			Add(m_Scroller);
 
+			m_Empty = new VisualElement { pickingMode = PickingMode.Ignore };
+			m_Empty.AddToClassList("chirp-log-list__empty");
+			m_Empty.style.display = DisplayStyle.None;
+			Add(m_Empty);
+			var emptyText = new Label("No lines match") { pickingMode = PickingMode.Ignore };
+			m_Empty.Add(emptyText);
+			var reset = new Button(() => Filter.Reset())
+			{
+				name = "chirp-console-reset-filters",
+				text = "Reset filters",
+				focusable = false,
+			};
+			reset.AddToClassList("chirp-console__button");
+			m_Empty.Add(reset);
+
 			m_Viewport.RegisterCallback<GeometryChangedEvent>(OnGeometryChanged);
 			m_Viewport.RegisterCallback<PointerDownEvent>(OnPointerDown);
 			RegisterCallback<WheelEvent>(OnWheel);
@@ -68,7 +94,10 @@ namespace WhiteSparrow.Shared.Logging.Console
 		/// <summary>Raised when another line is selected, with its sequence number, or -1 when the log was cleared.</summary>
 		public event Action<long> SelectionChanged;
 
-		/// <summary>The selected line, or -1. It stays selected when the store drops it.</summary>
+		/// <summary>What the list shows of the store.</summary>
+		public LogFilter Filter { get; }
+
+		/// <summary>The selected line, or -1. It stays selected when the store drops it or the filter hides it.</summary>
 		public long Selected => m_Selected;
 
 		/// <summary>Whether the newest line is kept in view.</summary>
@@ -96,12 +125,15 @@ namespace WhiteSparrow.Shared.Logging.Console
 		/// <summary>How many times a row was given a line. For tests.</summary>
 		internal int BindCount { get; private set; }
 
-		/// <summary>Brings the rows up to date, if the store changed or the list was moved since the last call.</summary>
+		/// <summary>Whether the list says that no line passes the filter. For tests.</summary>
+		internal bool ShowsNoMatch => m_Empty.style.display == DisplayStyle.Flex;
+
+		/// <summary>Brings the rows up to date, if the store or the filter changed or the list was moved since the last call.</summary>
 		public void Tick()
 		{
 			// Read before the range: a line that arrives in between changes the version again, and the next frame sees it.
 			int version = m_Store.Version;
-			if (version == m_Version && !m_Dirty)
+			if (version == m_Version && !m_Dirty && Filter.Revision == m_Revision)
 				return;
 
 			m_Version = version;
@@ -125,15 +157,33 @@ namespace WhiteSparrow.Shared.Logging.Console
 				return;
 
 			m_Selected = sequence;
+			m_SelectedInView = false;
+			m_Dirty = true;
 			foreach (LogRow row in m_Rows)
 				row.SetSelected(row.Sequence >= 0 && row.Sequence == sequence);
 			SelectionChanged?.Invoke(sequence);
 		}
 
+		private long SequenceAt(int index) => m_Filtered ? Filter.SequenceAt(index) : m_First + index;
+
+		private int IndexAtOrAfter(long sequence) => m_Filtered ? Filter.IndexAtOrAfter(sequence) : (int)Math.Min(Math.Max(sequence - m_First, 0), m_Count);
+
+		private bool TryIndexOf(long sequence, out int index)
+		{
+			index = sequence < 0 ? m_Count : IndexAtOrAfter(sequence);
+			return index < m_Count && SequenceAt(index) == sequence;
+		}
+
 		private void ScrollTo(double top)
 		{
+			// The positions below are those of the filter as it is now.
+			if (Filter.Revision != m_Revision)
+				Refresh();
+
 			m_Top = Math.Max(0, top);
-			m_Anchor = m_First + (long)(m_Top / c_RowHeight);
+			long index = (long)(m_Top / c_RowHeight);
+			// Past the end the refresh brings the view back, whatever line it is.
+			m_Anchor = index < m_Count ? SequenceAt((int)index) : long.MaxValue;
 			m_AnchorOffset = (float)(m_Top % c_RowHeight);
 			m_Following = false;
 			m_Scrolled = true;
@@ -142,7 +192,6 @@ namespace WhiteSparrow.Shared.Logging.Console
 
 		private void Refresh()
 		{
-			m_Dirty = false;
 			int generation = m_Store.Generation;
 			if (generation != m_Generation)
 			{
@@ -151,14 +200,46 @@ namespace WhiteSparrow.Shared.Logging.Console
 				Select(-1);
 			}
 
-			m_Store.GetRange(out m_First, out m_Count);
+			m_Dirty = false;
+			bool changed = Filter.Revision != m_Revision;
+			m_Revision = Filter.Revision;
+			m_Filtered = Filter.IsActive;
+			m_Store.GetRange(out m_First, out int stored);
+			if (m_Filtered)
+			{
+				Filter.Update();
+				m_Count = Filter.Count;
+			}
+			else
+			{
+				m_Count = stored;
+			}
+
+			ShowNoMatch(m_Count == 0 && stored > 0);
+
 			double last = Math.Max(0, (double)m_Count * c_RowHeight - m_Height);
-			m_Top = m_Following ? last : (double)(m_Anchor - m_First) * c_RowHeight + m_AnchorOffset;
+			if (changed && m_SelectedInView && TryIndexOf(m_Selected, out int selected))
+			{
+				m_Following = false;
+				m_Top = (double)selected * c_RowHeight - m_SelectedY;
+			}
+			else if (m_Following)
+			{
+				m_Top = last;
+			}
+			else
+			{
+				// The line that was at the top, or else the next one that is listed.
+				int index = IndexAtOrAfter(m_Anchor);
+				float offset = index < m_Count && SequenceAt(index) == m_Anchor ? m_AnchorOffset : 0;
+				m_Top = (double)index * c_RowHeight + offset;
+			}
+
 			if (m_Top >= last)
 			{
 				m_Top = last;
-				// Only when somebody scrolled there. A view that stands still on old lines must not start to follow by itself.
-				m_Following |= m_Scrolled;
+				// Only when somebody scrolled there or changed the filter. A view that stands still on old lines must not start to follow by itself.
+				m_Following |= m_Scrolled || changed;
 			}
 
 			m_Top = Math.Max(0, m_Top);
@@ -166,14 +247,18 @@ namespace WhiteSparrow.Shared.Logging.Console
 
 			int firstIndex = (int)(m_Top / c_RowHeight);
 			float y = (float)(firstIndex * (double)c_RowHeight - m_Top);
-			m_Anchor = m_First + firstIndex;
-			m_AnchorOffset = -y;
+			if (firstIndex < m_Count)
+			{
+				m_Anchor = SequenceAt(firstIndex);
+				m_AnchorOffset = -y;
+			}
 
+			long number = m_Filtered ? Filter.NumberAt(firstIndex) : m_First + firstIndex;
 			for (int i = 0; i < m_Rows.Length; i++, y += c_RowHeight)
 			{
-				long sequence = m_Anchor + i;
-				LogRow row = m_Rows[(int)(sequence % m_Rows.Length)];
-				if (firstIndex + i >= m_Count || !m_Store.TryGetEntry(sequence, out LogEntry entry))
+				LogRow row = m_Rows[(int)((number + i) % m_Rows.Length)];
+				long sequence = firstIndex + i < m_Count ? SequenceAt(firstIndex + i) : -1;
+				if (sequence < 0 || !m_Store.TryGetEntry(sequence, out LogEntry entry))
 				{
 					row.Hide();
 					row.SetSelected(false);
@@ -185,7 +270,19 @@ namespace WhiteSparrow.Shared.Logging.Console
 				row.MoveTo(y);
 			}
 
+			if (TryIndexOf(m_Selected, out int at))
+			{
+				m_SelectedY = (double)at * c_RowHeight - m_Top;
+				m_SelectedInView = m_SelectedY > -c_RowHeight && m_SelectedY < m_Height;
+			}
+
 			SyncScroller(last);
+		}
+
+		private void ShowNoMatch(bool shown)
+		{
+			if (shown != ShowsNoMatch)
+				m_Empty.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
 		}
 
 		private void Bind(LogRow row, long sequence, in LogEntry entry)
@@ -257,9 +354,12 @@ namespace WhiteSparrow.Shared.Logging.Console
 			if (evt.button != 0)
 				return;
 
+			if (Filter.Revision != m_Revision)
+				Refresh();
+
 			long index = (long)((m_Top + evt.localPosition.y) / c_RowHeight);
 			if (index >= 0 && index < m_Count)
-				Select(m_First + index);
+				Select(SequenceAt((int)index));
 		}
 
 		private void OnWheel(WheelEvent evt)

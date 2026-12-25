@@ -1,7 +1,7 @@
 # Chirp Console
 
 An in-game console for [Chirp](https://github.com/JakubSlaby/Chirp). Press the backquote key in Play mode and the log opens over the game: one tight line
-per log, and the full text of the selected one below.
+per log, and the full text of the selected one below. A toolbar narrows the log by level, channel and text.
 
 ## Installing
 
@@ -47,8 +47,26 @@ tags and Chirp's markdown marks are taken out. A row shows at most 512 bytes.
 
 Chirp 0.13 passes on an exception's message but not its type, so that is what a row shows.
 
-A new line allocates nothing. The one exception is UI Toolkit's own renderer, which allocates 72-byte records while it is settling and less and less often
+A new line allocates nothing, with or without a filter. The one exception is UI Toolkit's own renderer, which allocates 72-byte records while it is settling and less and less often
 after that. Selecting a line makes strings, for that line only.
+
+## Filtering and searching
+
+| | |
+| --- | --- |
+| Levels | A button for each of Debug, Log, Info and Warning, and one Error button for Assert, Error and Exception. A click shows or hides; Alt and a click leaves only that one. A captured `Debug.Log` line is at the Debug level. |
+| Counts | On each button: the lines at that level since the log was last cleared, repeats and dropped lines included. The filter does not change them. |
+| Channels | *Channels* lists the channels seen so far, by name, each with a box, under *All* and *None*. *Default* stands for lines of no channel. A channel first seen later is shown. |
+| Search | Lines whose message or channel name contains the text. Ctrl+F or Cmd+F goes to the field. |
+| Escape | Closes the channel menu if it is open, else empties the search, else closes the console. |
+| Clear | Forgets every line. |
+
+The search ignores case for the ASCII letters only; other letters match only as written. It does not look in stack traces. It reads the message as it was
+logged, so rich-text tags and markdown marks are part of it (`**Sword** landed` is not found by `sword landed`), and a match may lie past what a row
+shows. Up to 128 characters are used.
+
+When nothing passes, the list says *No lines match*, with a *Reset filters* button. A selected line stays selected while it is hidden, and is brought back
+into view when the filter lets it through again, if it was in view before. Filters last for the Play session.
 
 ## The log store
 

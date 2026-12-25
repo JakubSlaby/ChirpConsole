@@ -1,3 +1,4 @@
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace WhiteSparrow.Shared.Logging.Console
@@ -52,12 +53,38 @@ namespace WhiteSparrow.Shared.Logging.Console
 		/// <summary>Called once a frame while the window is on screen.</summary>
 		public void Tick() => Logs.Tick();
 
-		// The key's text event reaches the panel before the key trigger closes the console, so a field in here would type it.
-		private static void OnKeyDown(KeyDownEvent evt)
+		private void OnKeyDown(KeyDownEvent evt)
 		{
+			// The key's text event reaches the panel before the key trigger closes the console, so a field in here would type it.
 			char toggle = ChirpConsole.ToggleCharacter;
 			if (toggle != 0 && char.ToUpperInvariant(evt.character) == char.ToUpperInvariant(toggle))
+			{
 				evt.StopImmediatePropagation();
+				return;
+			}
+
+			// Ctrl or Cmd with F. A press comes as a key and then as a character, and neither may be typed.
+			if ((evt.ctrlKey || evt.commandKey) && (evt.keyCode == KeyCode.F || evt.character == 'f' || evt.character == 'F'))
+			{
+				if (evt.keyCode == KeyCode.F)
+					Logs.Toolbar.FocusSearch();
+				Swallow(evt);
+				return;
+			}
+
+			if (evt.keyCode == KeyCode.Escape)
+			{
+				// One thing at a time: the channel menu, then the search text, then the console.
+				if (!Logs.Channels.Close() && !Logs.Toolbar.ClearSearch())
+					ChirpConsole.Close();
+				Swallow(evt);
+			}
+		}
+
+		private void Swallow(KeyDownEvent evt)
+		{
+			evt.StopImmediatePropagation();
+			focusController?.IgnoreEvent(evt);
 		}
 	}
 }
