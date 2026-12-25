@@ -10,8 +10,14 @@ namespace WhiteSparrow.Shared.Logging.Console
 		private const float c_MaxScale = 3;
 		private const float c_ScaleStep = 0.25f;
 
+		private const int c_DefaultGreenFps = 60;
+		private const int c_DefaultRedFps = 30;
+
 		[AutoStaticsCleanup]
 		private static float s_Scale;
+
+		[AutoStaticsCleanup]
+		private static OverlayMode s_Overlay;
 
 		/// <summary>What the time column of the log shows.</summary>
 		[ConsoleOption("Console/Time", Description = "What the time column of the log shows.", Storage = ConsoleStorage.PlayerPrefs, Release = true)]
@@ -28,5 +34,39 @@ namespace WhiteSparrow.Shared.Logging.Console
 			get => s_Scale;
 			set => s_Scale = value <= 0 ? 0 : Mathf.Clamp(Mathf.Round(value / c_ScaleStep) * c_ScaleStep, c_MinScale, c_MaxScale);
 		}
+
+		/// <summary>The figures over the game, also while the console is closed.</summary>
+		[ConsoleOption(
+			"Console/Performance Overlay",
+			Description = "Performance figures over the game, also with the console closed.",
+			Storage = ConsoleStorage.PlayerPrefs,
+			Release = true
+		)]
+		internal static OverlayMode PerformanceOverlay
+		{
+			get => s_Overlay;
+			set
+			{
+				s_Overlay = value;
+				ChirpConsole.SyncOverlay();
+			}
+		}
+
+		/// <summary>Where the overlay is.</summary>
+		[ConsoleOption("Console/Overlay Corner", Description = "The corner of the screen the overlay is in.", Storage = ConsoleStorage.PlayerPrefs, Release = true)]
+		[AutoStaticsCleanup]
+		internal static OverlayCorner OverlayCorner { get; set; } = OverlayCorner.TopRight;
+
+		/// <summary>The frames a second from which a bar of the frame graph is green.</summary>
+		[ConsoleOption("Console/Green Fps", Description = "Frame graph: green from this many frames a second.", Storage = ConsoleStorage.PlayerPrefs, Release = true)]
+		[ConsoleRange(1, 240)]
+		[AutoStaticsCleanup]
+		internal static int GreenFps { get; set; } = c_DefaultGreenFps;
+
+		/// <summary>The frames a second under which a bar of the frame graph is red.</summary>
+		[ConsoleOption("Console/Red Fps", Description = "Frame graph: red under this many frames a second.", Storage = ConsoleStorage.PlayerPrefs, Release = true)]
+		[ConsoleRange(1, 240)]
+		[AutoStaticsCleanup]
+		internal static int RedFps { get; set; } = c_DefaultRedFps;
 	}
 }

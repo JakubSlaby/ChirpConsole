@@ -79,6 +79,16 @@ namespace WhiteSparrow.Shared.Logging.Console
 			}
 		}
 
+		/// <summary>The bytes of the text ring that hold kept lines, the gap before its end that one skipped included.</summary>
+		public int TextBytesInUse
+		{
+			get
+			{
+				lock (m_Lock)
+					return m_Count == 0 ? 0 : (int)Math.Min(m_Text.Length, m_WritePosition - m_Entries[m_Head].TextPosition);
+			}
+		}
+
 		/// <summary>Goes up with every change, a repeat included.</summary>
 		public int Version
 		{

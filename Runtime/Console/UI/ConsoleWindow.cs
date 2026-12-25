@@ -12,7 +12,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 		private readonly VisualElement m_TabButtons;
 		private readonly Dictionary<ConsoleTab, Button> m_Buttons = new Dictionary<ConsoleTab, Button>();
 
-		public ConsoleWindow(LogStore store)
+		public ConsoleWindow(LogStore store, PerformanceMonitor monitor)
 		{
 			name = "chirp-console";
 			AddToClassList("chirp-console");
@@ -55,6 +55,8 @@ namespace WhiteSparrow.Shared.Logging.Console
 			Options = new OptionsTab(Picker);
 			AddTab(Logs);
 			AddTab(Options);
+			Performance = new PerformanceTab(store, monitor);
+			AddTab(Performance);
 			// Last, so that it is drawn over the tabs.
 			Add(Picker);
 		}
@@ -62,6 +64,8 @@ namespace WhiteSparrow.Shared.Logging.Console
 		public LogsTab Logs { get; }
 
 		public OptionsTab Options { get; }
+
+		public PerformanceTab Performance { get; }
 
 		/// <summary>The list of scene objects, over the window.</summary>
 		public ObjectPicker Picker { get; }

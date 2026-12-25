@@ -36,6 +36,10 @@ namespace WhiteSparrow.Shared.Logging.Console
 		[NoAutoStaticsCleanup]
 		private static bool s_IsOpen;
 
+		// Whether objects can be made: from just before the first scene until Play mode ends. A stored value can turn the overlay on before that.
+		[NoAutoStaticsCleanup]
+		private static bool s_SceneReady;
+
 		// The channel of the lines the console writes itself.
 		[NoAutoStaticsCleanup]
 		private static readonly ChirpLogger s_Channel = new ChirpLogger("Console");
@@ -142,6 +146,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 				s_InSession = false;
 				BeginSession();
 				MarkLaunch();
+				SyncOverlay();
 			}
 		}
 
@@ -154,7 +159,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 			if (s_Behaviour == null)
 				s_Behaviour = ConsoleBehaviour.Create(s_Store, s_SortingOrder);
 
-			s_Behaviour.gameObject.SetActive(true);
+			s_Behaviour.ShowWindow();
 			s_IsOpen = true;
 			SyncHost();
 			OpenChanged?.Invoke(true);
@@ -166,8 +171,38 @@ namespace WhiteSparrow.Shared.Logging.Console
 			if (!s_IsOpen || s_Behaviour == null)
 				return;
 
-			s_Behaviour.Window.OnClosing();
-			s_Behaviour.gameObject.SetActive(false);
+			s_Behaviour.HideWindow();
+			OnWindowDisabled();
+			// A listener may have ended the session.
+			if (s_Behaviour != null)
+				s_Behaviour.Apply();
+		}
+
+		/// <summary>
+		/// Puts the performance overlay on screen or takes it off, as its option says, without opening the console. Does nothing until the console is
+		/// installed and Play mode is about to load its first scene.
+		/// </summary>
+		internal static void SyncOverlay()
+		{
+			if (!s_SceneReady || !s_InSession || s_Store == null)
+				return;
+
+			if (s_Behaviour == null)
+			{
+				if (ConsoleSettings.PerformanceOverlay == OverlayMode.Off)
+					return;
+
+				s_Behaviour = ConsoleBehaviour.Create(s_Store, s_SortingOrder);
+			}
+
+			s_Behaviour.Apply();
+		}
+
+		/// <summary>Whether objects can be made yet. For tests.</summary>
+		internal static bool SceneReady
+		{
+			get => s_SceneReady;
+			set => s_SceneReady = value;
 		}
 
 		/// <summary>Opens the console, or closes it when it is open.</summary>
@@ -313,7 +348,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 		[AutoStaticsCleanup]
 		internal static string ToggleKeyName { get; set; }
 
-		/// <summary>Called when the window's object is disabled, whether by <see cref="Close"/> or because something destroyed it.</summary>
+		/// <summary>Called when the console closes, by <see cref="Close"/> or because something disabled or destroyed its object.</summary>
 		internal static void OnWindowDisabled()
 		{
 			if (!s_IsOpen)
@@ -337,6 +372,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 
 			s_Store.Clear();
 			s_Output.Recording = true;
+			SyncOverlay();
 		}
 
 		/// <summary>Ends the Play session: the console closes and no line is kept until the next one starts.</summary>
@@ -344,7 +380,12 @@ namespace WhiteSparrow.Shared.Logging.Console
 		{
 			Close();
 			if (s_Behaviour != null)
+			{
+				// Destroyed only at the end of the frame, and it must measure nothing until then.
+				s_Behaviour.gameObject.SetActive(false);
 				UnityEngine.Object.Destroy(s_Behaviour.gameObject);
+			}
+
 			s_Behaviour = null;
 			s_IsOpen = false;
 			Host = null;
@@ -373,7 +414,11 @@ namespace WhiteSparrow.Shared.Logging.Console
 		private static void OnEnteringPlayMode() => BeginSession();
 
 		[OnExitingPlayMode]
-		private static void OnExitingPlayMode() => EndSession();
+		private static void OnExitingPlayMode()
+		{
+			s_SceneReady = false;
+			EndSession();
+		}
 #endif
 
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -381,6 +426,14 @@ namespace WhiteSparrow.Shared.Logging.Console
 		{
 			BeginSession();
 			MarkLaunch();
+		}
+
+		/// <summary>Shows the overlay a stored value turned on while no object could be made.</summary>
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+		internal static void OnBeforeSceneLoad()
+		{
+			s_SceneReady = true;
+			SyncOverlay();
 		}
 
 		private static void MarkLaunch() => LaunchTicks = DateTime.UtcNow.Ticks - (long)(Time.realtimeSinceStartupAsDouble * TimeSpan.TicksPerSecond);

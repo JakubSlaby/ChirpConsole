@@ -20,6 +20,10 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 			ConsoleStorage.Register(ConsoleStorage.PlayerPrefs, Storage);
 			ConsoleSettings.Time = LogTimeMode.Clock;
 			ConsoleSettings.Scale = 0;
+			ConsoleSettings.PerformanceOverlay = OverlayMode.Off;
+			ConsoleSettings.OverlayCorner = OverlayCorner.TopRight;
+			ConsoleSettings.GreenFps = 60;
+			ConsoleSettings.RedFps = 30;
 		}
 
 		[OneTimeTearDown]
