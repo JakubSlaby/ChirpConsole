@@ -1,18 +1,25 @@
 {
-  "name": "com.whitesparrow.<PackageName>",
-  "version": "<Version 0.1.2>",
-  "displayName": "<Package Display Name>",
-  "description": "<Description>",
-  "unity": "<Unity Version 2020.1>",
-  "unityRelease": "<(Optional) Unity release version: 0f1>",
-  "keywords": [
-    "keyword1",
-    "keyword2",
-    "keyword3"
-  ],
-  "author": {
-    "name": "Jakub Slaby",
-    "email": "jakub@slaby.co ",
-    "url": "https://www.whitesparrowgames.com"
-  }
+	"name": "com.jakubslaby.chirp.console",
+	"version": "0.1.0",
+	"displayName": "Chirp Console",
+	"description": "An in-game console for Chirp logging.",
+	"unity": "6000.7",
+	"dependencies": {
+		"com.jakubslaby.chirp": "0.13.0"
+	},
+	"keywords": [
+		"logging",
+		"console",
+		"debug",
+		"chirp"
+	],
+	"author": {
+		"name": "Jakub Slaby",
+		"email": "jakub@slaby.co",
+		"url": "https://www.whitesparrowgames.com"
+	},
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/JakubSlaby/ChirpConsole.git"
+	}
 }

@@ -1,0 +1,25 @@
+{
+	"name": "WhiteSparrow.Logging.Console.Tests.Editor",
+	"rootNamespace": "WhiteSparrow.Shared.Logging.Console.Tests",
+	"references": [
+		"WhiteSparrow.Logging.Console",
+		"WhiteSparrow.Logging",
+		"UnityEngine.TestRunner",
+		"UnityEditor.TestRunner"
+	],
+	"includePlatforms": [
+		"Editor"
+	],
+	"excludePlatforms": [],
+	"allowUnsafeCode": false,
+	"overrideReferences": true,
+	"precompiledReferences": [
+		"nunit.framework.dll"
+	],
+	"autoReferenced": false,
+	"defineConstraints": [
+		"UNITY_INCLUDE_TESTS"
+	],
+	"versionDefines": [],
+	"noEngineReferences": false
+}

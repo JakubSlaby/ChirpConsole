@@ -1,0 +1,163 @@
+﻿root = true
+
+########################################################
+# Global defaults
+########################################################
+
+[*]
+end_of_line = lf
+insert_final_newline = true
+charset = utf-8
+indent_style = tab
+indent_size = tab
+trim_trailing_whitespace = true
+max_line_length = 200
+
+########################################################
+# C# files
+########################################################
+
+[*.cs] 
+
+# --- Formatting ---
+csharp_indent_case_contents = true
+csharp_indent_switch_labels = true
+csharp_indent_labels = one_less_than_current
+csharp_new_line_before_open_brace = all
+csharp_space_after_cast = false
+
+# --- namespaces ---
+csharp_style_namespace_declarations = block_scoped:warning
+dotnet_diagnostic.IDE0160.severity = warning
+dotnet_diagnostic.IDE0161.severity = none
+
+
+########################################################
+# Naming styles
+########################################################
+
+########################
+# Styles
+########################
+
+# CamelCase (PascalCase)
+dotnet_naming_style.camel_case_style.capitalization = pascal_case
+dotnet_naming_style.camel_case_style.required_prefix =
+dotnet_naming_style.camel_case_style.required_suffix =
+dotnet_naming_style.camel_case_style.word_separator = _
+
+# lowerCamelCase
+dotnet_naming_style.lower_camel_case_style.capitalization = camel_case
+dotnet_naming_style.lower_camel_case_style.required_prefix =
+dotnet_naming_style.lower_camel_case_style.required_suffix =
+dotnet_naming_style.lower_camel_case_style.word_separator = _
+
+# m_lowerCamelCase
+dotnet_naming_style.member_prefix_style.capitalization = camel_case
+dotnet_naming_style.member_prefix_style.required_prefix = m_
+dotnet_naming_style.member_prefix_style.word_separator = _
+
+# s_CamelCase
+dotnet_naming_style.static_prefix_style.capitalization = pascal_case
+dotnet_naming_style.static_prefix_style.required_prefix = s_
+dotnet_naming_style.static_prefix_style.word_separator = _
+
+# c_CamelCase
+dotnet_naming_style.const_prefix_style.capitalization = pascal_case
+dotnet_naming_style.const_prefix_style.required_prefix = c_
+dotnet_naming_style.const_prefix_style.word_separator = _
+
+########################
+# Symbols
+########################
+
+# Public fields
+dotnet_naming_symbols.public_fields.applicable_kinds = field
+dotnet_naming_symbols.public_fields.applicable_accessibilities = public
+dotnet_naming_symbols.public_fields.required_modifiers =
+
+# Private fields
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+dotnet_naming_symbols.private_fields.required_modifiers =
+
+# Static fields (non-const)
+dotnet_naming_symbols.static_fields.applicable_kinds = field
+dotnet_naming_symbols.static_fields.required_modifiers = static
+
+# Const fields
+dotnet_naming_symbols.const_fields.applicable_kinds = field
+dotnet_naming_symbols.const_fields.required_modifiers = const
+
+# Properties
+dotnet_naming_symbols.properties.applicable_kinds = property
+dotnet_naming_symbols.properties.applicable_accessibilities = public, private, internal, protected
+
+# Methods
+dotnet_naming_symbols.methods.applicable_kinds = method
+dotnet_naming_symbols.methods.applicable_accessibilities = *
+
+# Unity Serialized Fields Symbols
+dotnet_naming_symbols.unity_serialized_field_symbols_private.applicable_accessibilities = private, internal, protected
+dotnet_naming_symbols.unity_serialized_field_symbols_private.applicable_kinds =
+dotnet_naming_symbols.unity_serialized_field_symbols_private.resharper_applicable_kinds = unity_serialised_field
+dotnet_naming_symbols.unity_serialized_field_symbols_private.resharper_required_modifiers = instance
+
+# Unity Serialized Fields Public
+dotnet_naming_symbols.unity_serialized_field_symbols_public.applicable_accessibilities = public
+dotnet_naming_symbols.unity_serialized_field_symbols_public.applicable_kinds =
+dotnet_naming_symbols.unity_serialized_field_symbols_public.resharper_applicable_kinds = unity_serialised_field
+dotnet_naming_symbols.unity_serialized_field_symbols_public.resharper_required_modifiers = instance
+
+########################
+# Rules
+########################
+
+# Public fields: allow CamelCase OR lowerCamelCase
+# NOTE: EditorConfig cannot express true OR rules.
+# Rider will accept CamelCase as the enforced rule, and lowerCamelCase will not error by default.
+dotnet_naming_rule.public_fields_should_be_camel_case.symbols = public_fields
+dotnet_naming_rule.public_fields_should_be_camel_case.style = camel_case_style
+dotnet_naming_rule.public_fields_should_be_camel_case.severity = suggestion
+
+# Private instance fields: m_lowerCamelCase
+dotnet_naming_rule.private_fields_should_have_m_prefix.symbols = private_fields
+dotnet_naming_rule.private_fields_should_have_m_prefix.style = member_prefix_style
+dotnet_naming_rule.private_fields_should_have_m_prefix.severity = warning
+
+# Static fields: s_CamelCase
+dotnet_naming_rule.static_fields_should_have_s_prefix.symbols = static_fields
+dotnet_naming_rule.static_fields_should_have_s_prefix.style = static_prefix_style
+dotnet_naming_rule.static_fields_should_have_s_prefix.severity = warning
+
+# Const fields: c_CamelCase
+dotnet_naming_rule.const_fields_should_have_c_prefix.symbols = const_fields
+dotnet_naming_rule.const_fields_should_have_c_prefix.style = const_prefix_style
+dotnet_naming_rule.const_fields_should_have_c_prefix.severity = warning
+
+# Properties: CamelCase
+dotnet_naming_rule.properties_should_be_camel_case.symbols = properties
+dotnet_naming_rule.properties_should_be_camel_case.style = camel_case_style
+dotnet_naming_rule.properties_should_be_camel_case.severity = warning
+
+# Methods: CamelCase
+dotnet_naming_rule.methods_should_be_camel_case.symbols = methods
+dotnet_naming_rule.methods_should_be_camel_case.style = camel_case_style
+dotnet_naming_rule.methods_should_be_camel_case.severity = warning
+
+# Unity Serialized Fields
+dotnet_naming_rule.unity_serialized_field_rule_private.import_to_resharper = True
+dotnet_naming_rule.unity_serialized_field_rule_private.resharper_description = Unity serialized field
+dotnet_naming_rule.unity_serialized_field_rule_private.resharper_guid = 5f0fdb63-c892-4d2c-9324-15c80b22a7ef
+dotnet_naming_rule.unity_serialized_field_rule_private.severity = warning
+dotnet_naming_rule.unity_serialized_field_rule_private.style = member_prefix_style
+dotnet_naming_rule.unity_serialized_field_rule_private.symbols = unity_serialized_field_symbols_private
+
+# Unity Serialized Fields Public
+# Rider will accept CamelCase as the enforced rule, and lowerCamelCase will not error by default.
+dotnet_naming_rule.unity_serialized_field_rule.import_to_resharper = True
+dotnet_naming_rule.unity_serialized_field_rule.resharper_description = Unity serialized field
+dotnet_naming_rule.unity_serialized_field_rule.resharper_guid = 5f0fdb63-c892-4d2c-9324-15c80b22a7ef
+dotnet_naming_rule.unity_serialized_field_rule.severity = suggestion
+dotnet_naming_rule.unity_serialized_field_rule.style = camel_case_style
+dotnet_naming_rule.unity_serialized_field_rule.symbols = unity_serialized_field_symbols_public
