@@ -259,6 +259,15 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 
 			Press(KeyCode.Escape);
 			Assert.IsFalse(ChirpConsole.IsOpen);
+
+			// The window is put on a new root each time, and the keys work there too.
+			ChirpConsole.Open();
+			yield return null;
+			yield return null;
+			Press(KeyCode.F, EventModifiers.Command);
+			yield return null;
+			focused = search.focusController.focusedElement as VisualElement;
+			Assert.IsTrue(search == focused || search.Contains(focused), $"focus after reopening is on {focused}");
 		}
 
 		[UnityTest]
