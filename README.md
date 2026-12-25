@@ -80,7 +80,101 @@ oldest lines go first. Storing a line allocates nothing.
 | Channels | Loggers with the same name are one channel. Past 1,024 channels the rest share one named `Other`. |
 | Counts | Lines per level are counted, repeats included, and survive the store dropping old lines. Clearing resets them. |
 
+## Commands and options
+
+Mark a member, and it is an entry in the console's registry when the game starts, with no reflection: a Roslyn generator in the package writes the code
+that adds it. For now entries are read and run from code, through `ConsoleRegistry`.
+
+An assembly needs a reference to `WhiteSparrow.Logging.Console.Commands` in its asmdef, and nothing else of the console. Code outside any asmdef has it already.
+The namespace is `WhiteSparrow.Shared.Logging.Console`.
+
+```csharp
+internal static class HitOptions
+{
+	[ConsoleOption("Hits/Draw Casts", Description = "Draw every hit cast in the Scene view.")]
+	internal static bool DrawCasts { get; set; }
+
+	[ConsoleOption, ConsoleRange(0, 10)]
+	internal static float Damage = 1f;                      // Hit/Damage
+
+	[ConsoleCommand("Time/Set Scale")]
+	internal static void SetScale(float scale = 1f) => Time.timeScale = scale;
+
+	[ConsoleCommand("Health/Kill")]
+	internal static void Kill(HealthBehaviour target) => target.Kill();
+}
+```
+
+| Member | Becomes |
+| --- | --- |
+| Static method | A command, always there. |
+| Static property or field | An option, always there. Without a setter that is `internal` or `public`, or `readonly` or `const`, it can only be read. |
+| Instance member of a class with `[ConsoleOptions]` | The same, while an object of that class is registered. |
+
+| | |
+| --- | --- |
+| Reach | The member, and every class it sits in, is `internal` or `public`. |
+| Path | `Group/Label`; the group can have slashes of its own. Without one: the class's name without a trailing `Options` or `Commands`, and the member's name, both as words. |
+| Typed name | Made from the path: `Hits/Draw Casts` is `hits.draw-casts`. Two entries cannot share one. |
+| Types | `int`, `float`, `bool`, `string` and any enum. A command's parameter can also be a `GameObject` or a class derived from `MonoBehaviour`. |
+| Parameters | Default values are kept. `[ConsoleRange(min, max)]` limits an `int` or `float`, option or parameter, in the console; the registry does not enforce it on code. |
+| Result | Whatever a command returns is turned into text. |
+| `Hotkey`, `Storage`, `ApplyAfterSceneLoad` | Accepted and kept on the entry. Nothing acts on them yet. |
+
+### Options objects
+
+A plain class with `[ConsoleOptions]` puts its instance members in the console while an object of it is registered:
+
+```csharp
+[ConsoleOptions("Spawner")]
+internal sealed class SpawnerOptions
+{
+	[ConsoleOption, ConsoleRange(0, 500)]
+	public int Count { get; set; } = 10;
+
+	[ConsoleCommand]
+	public void Respawn() { }
+}
+
+ConsoleRegistry.Register(options);                   // spawner.count, spawner.respawn
+ConsoleRegistry.Register(other, "Spawner/South");    // a second object of the class needs a group of its own
+ConsoleRegistry.Unregister(options);
+```
+
+- The path of an instance member is the part after the class's group. The group is the class's name, as above, when none is given; static members of the class use it too.
+- `Register` throws when the object is registered already, its class is not marked, or a name is taken. From a `SubsystemRegistration` method it may run before
+  the generated code of its assembly; the entries then appear once that has run, and a mistake is logged instead.
+- **Every registered object is forgotten when Play mode ends**, as are the listeners of `ConsoleRegistry.Changed`. Register in every Play session.
+- Never a `MonoBehaviour`. A command reaches a scene object by taking it as a parameter.
+
+### Builds
+
+| | Editor, development build | Release build with `CHIRP_CONSOLE` | Release build |
+| --- | --- | --- | --- |
+| Entries with `Release = true` | yes | yes | no |
+| Other entries | yes | no | no |
+| `ConsoleRegistry.Register` | works | works | does nothing |
+
+`CHIRP_CONSOLE` is a scripting define of the project. An entry that is left out is not in the registry; the marked member itself is still in the game's code.
+A development build is one with `DEVELOPMENT_BUILD` defined, which Unity has marked as deprecated.
+
+### Compile errors
+
+| Error | When |
+| --- | --- |
+| `CHC001` | The member, a class it sits in, or an option's getter is not `internal` or `public`. |
+| `CHC002` | A type that is not supported, or a `[ConsoleRange]` on something other than an `int` or `float`. |
+| `CHC003` | An instance member in a class without `[ConsoleOptions]`. |
+| `CHC004` | `[ConsoleOptions]` on a class derived from `UnityEngine.Object`, or on a static, abstract or generic one. |
+| `CHC005` | Two entries in the assembly with the same typed name. Across assemblies the first one stays, with a warning. |
+| `CHC006` | `Hotkey` on a command with a required parameter, or on an option that is not a `bool` that can be set. |
+| `CHC007` | `Storage` on an option that cannot be set. |
+| `CHC008` | A `ref`, `out` or `params` parameter, a generic method, a member of a generic class, an indexer, or a property's accessor. |
+
 ## Tests
 
 The EditMode tests are in `Tests/Editor`, the PlayMode tests in `Tests/Runtime`. Add `com.jakubslaby.chirp.console` to `testables` in the project's `Packages/manifest.json`. They expect the
-`CHIRP` define and Chirp's Unity output to be registered.
+`CHIRP` define and Chirp's Unity output to be registered. While it is listed there, the tests' own entries, under `Chirp Tests`, are in the console too.
+
+The generator's source is in `Generator~`, which Unity ignores, with tests of its own: `dotnet test Generator~/ConsoleGenerator.sln`, which needs the .NET 10 SDK. After an edit to it or to
+`ConsoleNames.cs`, run `Generator~/build.sh` and commit the DLL. An EditMode test fails while the DLL is behind its source.
