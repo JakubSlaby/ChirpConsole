@@ -27,10 +27,15 @@ namespace WhiteSparrow.Shared.Logging.Console
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 		private static void Create()
 		{
+			// The same symbols as in ChirpConsole.IsAvailable: a build without the console listens to no key, hotkeys included.
+#pragma warning disable UAC0009
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || CHIRP_CONSOLE
 			var target = new GameObject("Chirp Console Key") { hideFlags = HideFlags.HideInHierarchy };
 			DontDestroyOnLoad(target);
 			target.AddComponent<ConsoleKeyTrigger>();
 			target.AddComponent<HotkeyTrigger>();
+#endif
+#pragma warning restore UAC0009
 		}
 
 #if UNITY_EDITOR

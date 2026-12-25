@@ -4,7 +4,7 @@
 
 ### Added
 
-- The package itself: `com.jakubslaby.chirp.console`, for Unity 6000.7 and Chirp 0.13.0 or later.
+- The package itself: `com.jakubslaby.chirp.console`, for Unity 6000.7 and Chirp 0.13.0, the one version it has been tried with.
 - A log store of fixed size that keeps every line Chirp submits, from any thread, with no allocation per line. A line equal to the one before it
   is counted instead of stored again.
 - A Chirp output that writes into that store.
@@ -30,3 +30,6 @@
 - A *Performance* tab (FPS, frame time, average and 1% and 0.1% lows, memory, GC, draw calls, CPU and GPU time, graphs, log figures) and an
   overlay with the frame figures and graph over the game, set by `Console/Performance Overlay` and `Console/Overlay Corner`, stored between sessions.
   Nothing is measured while both are off.
+- `ChirpConsole.IsAvailable`. In a release build without the `CHIRP_CONSOLE` define, `Install`, `Open` and `Toggle` do nothing and nothing listens to
+  the keyboard.
+- A *Playground* sample, and the documentation in `Documentation~`.

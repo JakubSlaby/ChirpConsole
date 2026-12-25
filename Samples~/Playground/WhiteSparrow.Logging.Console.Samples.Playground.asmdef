@@ -1,0 +1,26 @@
+{
+	"name": "WhiteSparrow.Logging.Console.Samples.Playground",
+	"rootNamespace": "WhiteSparrow.Shared.Logging.Console.Samples",
+	"references": [
+		"WhiteSparrow.Logging",
+		"WhiteSparrow.Logging.Console",
+		"WhiteSparrow.Logging.Console.Commands",
+		"WhiteSparrow.Logging.Console.InputSystem",
+		"Unity.InputSystem"
+	],
+	"includePlatforms": [],
+	"excludePlatforms": [],
+	"allowUnsafeCode": false,
+	"overrideReferences": false,
+	"precompiledReferences": [],
+	"autoReferenced": true,
+	"defineConstraints": [],
+	"versionDefines": [
+		{
+			"name": "com.unity.inputsystem",
+			"expression": "1.0.0",
+			"define": "CHIRP_CONSOLE_PLAYGROUND_INPUT_SYSTEM"
+		}
+	],
+	"noEngineReferences": false
+}
