@@ -74,7 +74,8 @@ namespace WhiteSparrow.Shared.Logging.Console
 			s_Output = output;
 			s_SortingOrder = settings.SortingOrder;
 
-			if (Application.isPlaying)
+			// Either one: the earliest startup methods run after the session has started, and Unity may not call that playing yet.
+			if (s_InSession || Application.isPlaying)
 			{
 				s_InSession = false;
 				BeginSession();

@@ -29,6 +29,9 @@ namespace WhiteSparrow.Shared.Logging.Console
 			split.Add(List);
 			split.Add(Detail);
 			Add(split);
+
+			// Clicking anything that takes no focus, such as Copy or the divider, drops the one there is.
+			RegisterCallback<PointerDownEvent>(_ => m_FocusList = true, TrickleDown.TrickleDown);
 		}
 
 		public LogListView List { get; }
@@ -47,11 +50,12 @@ namespace WhiteSparrow.Shared.Logging.Console
 		/// <summary>Called once a frame while the tab is on screen.</summary>
 		public void Tick()
 		{
-			// Not in OnOpened, where the panel has no layout yet.
+			// The list has the keys when nothing else does. Not in OnOpened, where the panel has no layout yet.
 			if (m_FocusList)
 			{
 				m_FocusList = false;
-				List.Focus();
+				if (panel?.focusController.focusedElement == null)
+					List.Focus();
 			}
 
 			List.Tick();

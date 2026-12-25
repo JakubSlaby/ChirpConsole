@@ -21,6 +21,8 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 
 		private struct End { }
 
+		private const int c_CleanRounds = 3;
+
 		private readonly PlayerLoopSystem m_Original;
 		private readonly Recorder m_Recorder;
 		private int m_Target;
@@ -67,6 +69,9 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 		/// <summary>The counts of every round of <see cref="MeasureUntilSettled"/>, first to last.</summary>
 		public string Rounds { get; private set; } = "";
 
+		/// <summary>Whether the last <see cref="MeasureUntilSettled"/> ended in three rounds without an allocation.</summary>
+		public bool Settled { get; private set; }
+
 		/// <summary>Allocations over the measured frames.</summary>
 		public int Count { get; private set; }
 
@@ -85,7 +90,8 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 		}
 
 		/// <summary>
-		/// Measures the same frames again until a round allocates nothing, at most <paramref name="rounds"/> times. <see cref="Count"/> is the last round's.
+		/// Measures the same frames again until three rounds in a row allocate nothing, at most <paramref name="rounds"/> times.
+		/// <see cref="Settled"/> says whether they did.
 		/// </summary>
 		/// <remarks>
 		/// UI Toolkit's mesh allocator makes a 72-byte record, which it keeps, whenever the mix of mesh sizes splits its free space further than
@@ -95,13 +101,15 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 		public IEnumerator MeasureUntilSettled(int frames, int rounds)
 		{
 			Rounds = "";
-			for (int i = 0; i < rounds; i++)
+			int clean = 0;
+			for (int i = 0; i < rounds && clean < c_CleanRounds; i++)
 			{
 				yield return Measure(frames);
 				Rounds += Count + " ";
-				if (Count == 0)
-					yield break;
+				clean = Count == 0 ? clean + 1 : 0;
 			}
+
+			Settled = clean == c_CleanRounds;
 		}
 
 		public void Dispose()

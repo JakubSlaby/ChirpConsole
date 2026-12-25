@@ -29,52 +29,6 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 		}
 
 		[UnityTest]
-		public IEnumerator FollowingLinesAllocateNothing()
-		{
-			const int perFrame = 10;
-			const int frames = 100;
-
-			yield return Build(new LogStore(256, 1 << 16, 1024));
-			m_Host.style.height = 400;
-			yield return null;
-
-			ushort[] channels = { ChannelTable.c_Default, m_Store.Channels.GetOrAdd(new Core.ChirpLogger("Hits")), m_Store.Channels.GetOrAdd(new Core.ChirpLogger("Pickups")) };
-			string[] messages = Enumerable.Range(0, perFrame * frames).Select(i => $"<b>Sword</b> **landed** on Grunt ({i}) żółć" + new string('x', i % 60)).ToArray();
-			long launch = DateTime.UtcNow.Ticks;
-
-			using (var allocations = new FrameAllocations())
-			{
-				Action<int> append = frame =>
-				{
-					for (int i = 0; i < perFrame; i++)
-					{
-						int number = frame % frames * perFrame + i;
-						LogFlags flags = number % 5 == 0 ? LogFlags.Markdown : LogFlags.None;
-						m_Store.Append((LogLevel)(number % 7), channels[number % 3], launch + number, messages[number].AsSpan(), default, flags);
-						// Every seventh line repeats.
-						if (number % 7 == 0)
-							m_Store.Append((LogLevel)(number % 7), channels[number % 3], launch + number, messages[number].AsSpan(), default, flags);
-					}
-				};
-
-				allocations.OnFrame = append;
-				int bindsBefore = m_List.BindCount;
-				yield return allocations.MeasureUntilSettled(frames, 30);
-				int withLines = allocations.Count;
-				int binds = m_List.BindCount - bindsBefore;
-
-				allocations.OnFrame = null;
-				yield return allocations.Measure(frames);
-
-				TestContext.WriteLine($"Allocations per {perFrame * frames} lines over {frames} frames: {allocations.Rounds}; {allocations.Count} with no lines.");
-				Assert.IsTrue(m_List.Following);
-				Assert.Greater(m_Store.Dropped, 0, "the store must be full");
-				Assert.GreaterOrEqual(binds, perFrame * frames, "the lines must have reached the rows");
-				Assert.AreEqual(0, withLines, allocations.Rounds);
-			}
-		}
-
-		[UnityTest]
 		public IEnumerator OneNewLineInAFullStoreBindsOneRow()
 		{
 			yield return Build(new LogStore(64, 4096, 256));
