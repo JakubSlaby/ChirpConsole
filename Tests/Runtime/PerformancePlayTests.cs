@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -235,13 +236,25 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 			Assert.IsNotNull(behaviour.Window.panel);
 			Assert.Less(behaviour.Overlay.parent.IndexOf(behaviour.Overlay), behaviour.Window.parent.IndexOf(behaviour.Window), "under the window");
 
+			ChirpConsole.Write(LogLevel.Info, "a line");
+			yield return Frames();
+			long line = behaviour.Window.Logs.List.Rows.ToArray().Max(row => row.Sequence);
+			behaviour.Window.Logs.List.Select(line);
+
 			ChirpConsole.Close();
 			yield return Frames();
 			AssertOverlayOnly();
+			Assert.IsNull(behaviour.Overlay.panel.focusController.focusedElement, "nothing keeps the keys");
 
+			// The overlay keeps the object enabled, so the window goes back onto the same root and not a new one.
 			ChirpConsole.Toggle();
 			yield return Frames();
-			Assert.IsNotNull(behaviour.Window.panel);
+			ConsoleWindow window = behaviour.Window;
+			Assert.IsNotNull(window.panel);
+			Assert.AreEqual(line, window.Logs.List.Selected);
+			var focused = (VisualElement)window.panel.focusController.focusedElement;
+			TextField command = window.Q<TextField>("chirp-console-command");
+			Assert.IsTrue(command == focused || command.Contains(focused), $"the command line has the keys, not {focused}");
 			ChirpConsole.Toggle();
 
 			Assert.AreEqual("+-+-", changes);
