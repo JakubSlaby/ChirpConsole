@@ -9,10 +9,20 @@ using System;
 
 namespace UnityEngine
 {
-	public class Object { public string name; }
-	public class GameObject : Object { }
-	public class Component : Object { }
-	public class Transform : Component { }
+	public enum FindObjectsInactive { Exclude, Include }
+	public class Object
+	{
+		public string name;
+		public static Object[] FindObjectsByType(Type type, FindObjectsInactive inactive) => new Object[0];
+		public static bool operator ==(Object a, Object b) => ReferenceEquals(a, b);
+		public static bool operator !=(Object a, Object b) => !ReferenceEquals(a, b);
+		public override bool Equals(object other) => ReferenceEquals(this, other);
+		public override int GetHashCode() => 0;
+	}
+	public struct Scene { public bool IsValid() => true; }
+	public class GameObject : Object { public Scene scene; public Transform transform; }
+	public class Component : Object { public GameObject gameObject; }
+	public class Transform : Component { public Transform parent; }
 	public class Behaviour : Component { }
 	public class MonoBehaviour : Behaviour { }
 	public struct Vector3 { }

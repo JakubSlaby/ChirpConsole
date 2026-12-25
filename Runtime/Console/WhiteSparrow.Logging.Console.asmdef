@@ -2,6 +2,7 @@
 	"name": "WhiteSparrow.Logging.Console",
 	"rootNamespace": "WhiteSparrow.Shared.Logging.Console",
 	"references": [
+		"WhiteSparrow.Logging.Console.Commands",
 		"WhiteSparrow.Logging"
 	],
 	"includePlatforms": [],

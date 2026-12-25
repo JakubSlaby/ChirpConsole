@@ -103,7 +103,9 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 			Assert.IsNotNull(window.panel);
 			CollectionAssert.IsSubsetOf(new[] { m_Token, m_Token + " while closed" }, Messages(window));
 			Assert.AreEqual(line, window.Logs.List.Selected);
-			Assert.AreSame(window.Logs.List, window.panel.focusController.focusedElement, "the list has the keys");
+			var focused = (VisualElement)window.panel.focusController.focusedElement;
+			TextField command = window.Q<TextField>("chirp-console-command");
+			Assert.IsTrue(command == focused || command.Contains(focused), $"the command line has the keys, not {focused}");
 			Assert.AreEqual("+-+", changes);
 		}
 

@@ -17,3 +17,5 @@
   `WhiteSparrow.Logging.Console.Commands`; `[ConsoleOptions]` for the instance members of an object registered with `ConsoleRegistry.Register`; `[ConsoleRange]` for limits.
   A mistake is a compile error on the member's line (`CHC001` to `CHC008`).
 - Entries are left out of release builds unless marked `Release = true`, and then need the `CHIRP_CONSOLE` define.
+- A command line under the log: typed names with arguments, errors that say what a parameter takes, suggestions for names, enums, `bool`s and scene
+  objects, a history of 32 lines, and a list of fitting objects for a command that needs one. `help`, `help <name>` and `clear` are built in.

@@ -54,13 +54,10 @@ namespace WhiteSparrow.Shared.Logging.Console
 			set => List.TimeMode = value;
 		}
 
-		/// <summary>Called each time the console opens.</summary>
-		public void OnOpened() => m_FocusList = true;
-
 		/// <summary>Called once a frame while the tab is on screen.</summary>
 		public void Tick()
 		{
-			// The list has the keys when nothing else does. Not in OnOpened, where the panel has no layout yet.
+			// After a click that left nothing with the keys, the list has them. When the console opens, the command line takes them.
 			if (m_FocusList)
 			{
 				m_FocusList = false;

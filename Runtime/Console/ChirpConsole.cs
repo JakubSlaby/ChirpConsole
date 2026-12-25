@@ -1,6 +1,7 @@
 using System;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
+using WhiteSparrow.Shared.Logging.Core;
 
 namespace WhiteSparrow.Shared.Logging.Console
 {
@@ -31,6 +32,10 @@ namespace WhiteSparrow.Shared.Logging.Console
 
 		[NoAutoStaticsCleanup]
 		private static bool s_IsOpen;
+
+		// The channel of the lines the console writes itself.
+		[NoAutoStaticsCleanup]
+		private static readonly ChirpLogger s_Channel = new ChirpLogger("Console");
 
 		/// <summary>Raised after the console opens (true) or closes (false). Forgets its listeners when Play mode ends.</summary>
 		[NoAutoStaticsCleanup]
@@ -115,6 +120,12 @@ namespace WhiteSparrow.Shared.Logging.Console
 			else
 				Open();
 		}
+
+		/// <summary>
+		/// Puts a line of the console's own on the <c>Console</c> channel, straight into the store: it is not logged, so Unity's log and Chirp's other
+		/// outputs never see it. Main thread only.
+		/// </summary>
+		internal static void Write(LogLevel level, string text) => s_Store?.Append(level, s_Store.Channels.GetOrAdd(s_Channel), DateTime.UtcNow.Ticks, text.AsSpan(), default);
 
 		/// <summary>Called when the window's object is disabled, whether by <see cref="Close"/> or because something destroyed it.</summary>
 		internal static void OnWindowDisabled()

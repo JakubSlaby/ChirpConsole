@@ -1,7 +1,8 @@
 # Chirp Console
 
 An in-game console for [Chirp](https://github.com/JakubSlaby/Chirp). Press the backquote key in Play mode and the log opens over the game: one tight line
-per log, and the full text of the selected one below. A toolbar narrows the log by level, channel and text.
+per log, and the full text of the selected one below. A toolbar narrows the log by level, channel and text, and a command line under the log runs the
+game's own commands.
 
 ## Installing
 
@@ -58,7 +59,7 @@ after that. Selecting a line makes strings, for that line only.
 | Counts | On each button: the lines at that level since the log was last cleared, repeats and dropped lines included. The filter does not change them. |
 | Channels | *Channels* lists the channels seen so far, by name, each with a box, under *All* and *None*. *Default* stands for lines of no channel. A channel first seen later is shown. |
 | Search | Lines whose message or channel name contains the text. Ctrl+F or Cmd+F goes to the field. |
-| Escape | Closes the channel menu if it is open, else empties the search, else closes the console. |
+| Escape | Closes the command line's suggestions if they are open, else the channel menu, else empties the search, else closes the console. |
 | Clear | Forgets every line. |
 
 The search ignores case for the ASCII letters only; other letters match only as written. It does not look in stack traces. It reads the message as it was
@@ -67,6 +68,44 @@ shows. Up to 128 characters are used.
 
 When nothing passes, the list says *No lines match*, with a *Reset filters* button. A selected line stays selected while it is hidden, and is brought back
 into view when the filter lets it through again, if it was in view before. Filters last for the Play session.
+
+## The command line
+
+The field under the log has the keys when the console opens. Type a name and arguments and press Enter. The line and what it gave appear in the log on
+the `Console` channel; those lines go straight into the console and never to Unity's log.
+
+```text
+> hits.damage 1.5
+  Damage = 1.5
+> help hits.damage
+```
+
+| Rule | |
+| --- | --- |
+| Line | `name argument argument`. Case is ignored in names. Quotes hold an argument with spaces, and `\"` is a quote as text. |
+| Options | The name alone prints the value. With a value it is set, and the value it then has is printed. |
+| `bool` | `true`, `false`, `on`, `off`, `1`, `0`. |
+| Numbers | With a point as the decimal mark, whatever the system's language. `NaN` and infinity are refused, as is a number outside its `[ConsoleRange]`. |
+| Enums | By name, case ignored. |
+| Scene objects | By name or by path (`"Enemies/Grunt (3)"`), case ignored, inactive ones included. When a text is the path of an object, only paths count. Several matches are an error that lists the first five. |
+| Arguments | Optional ones can be left out. Anything else that is missing, left over or out of range is an error that names the parameter and what it takes. |
+| Errors | An unknown name suggests the nearest one. A command that throws is logged as any exception is. |
+
+**A command that needs a scene object, typed without one, asks for it:** the list shows the fitting objects, and Enter or a click on one runs the command
+on that very object, so two with the same name can be told apart here. Typing narrows the list. When a value still has to follow, the object's path goes
+into the line instead.
+
+| Key | |
+| --- | --- |
+| Tab | Takes the marked suggestion into the line. |
+| Up, Down | Move the mark while there are suggestions; otherwise go through the last 32 lines of this Play session. |
+| Enter | Runs the line. It takes the marked suggestion instead when the arrows moved the mark, or when an object is asked for and the line does not name one. |
+| Escape | Closes the suggestions. |
+
+Suggestions are names that start with the text, then names with a part that does, then names that contain it, eight at most. With the name typed, they
+show the command's parameters and the values of the argument at the end, where there are values to choose from: an enum, a `bool` or a scene object.
+
+Built in, in every build that has the console: `help` lists everything, `help <name>` describes one, and `clear` empties the log.
 
 ## The log store
 
@@ -83,7 +122,7 @@ oldest lines go first. Storing a line allocates nothing.
 ## Commands and options
 
 Mark a member, and it is an entry in the console's registry when the game starts, with no reflection: a Roslyn generator in the package writes the code
-that adds it. For now entries are read and run from code, through `ConsoleRegistry`.
+that adds it. They are run from the [command line](#the-command-line), or from code through `ConsoleRegistry`.
 
 An assembly needs a reference to `WhiteSparrow.Logging.Console.Commands` in its asmdef, and nothing else of the console. Code outside any asmdef has it already.
 The namespace is `WhiteSparrow.Shared.Logging.Console`.
