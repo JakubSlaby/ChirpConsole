@@ -116,8 +116,8 @@ Built in, in every build that has the console: `help` lists everything, `help <n
 
 ## The options tab
 
-Every entry of the registry, in groups by the first part of its path. A group can be folded. The search takes words and keeps the rows whose typed name,
-path or description has all of them.
+Every entry of the registry, in groups by the first part of its path. A group can be folded. The search keeps the rows whose typed name
+or path contains the text, case ignored.
 
 | Entry | Row |
 | --- | --- |
