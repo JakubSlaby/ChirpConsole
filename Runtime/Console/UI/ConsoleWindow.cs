@@ -41,14 +41,20 @@ namespace WhiteSparrow.Shared.Logging.Console
 
 		public LogsTab Logs { get; }
 
+		public CommandLineField CommandLine => Logs.CommandLine;
+
 		/// <summary>Called each time the window is put on screen.</summary>
-		public void OnOpened() => Logs.OnOpened();
+		public void OnOpened() => CommandLine.OnOpened();
 
 		/// <summary>
 		/// Called before the window is taken off the screen. It lets go of the focus: an element that is taken off its panel while focused loses the
 		/// focus again as soon as it next gets it.
 		/// </summary>
-		public void OnClosing() => (panel?.focusController.focusedElement as VisualElement)?.Blur();
+		public void OnClosing()
+		{
+			CommandLine.OnClosing();
+			(panel?.focusController.focusedElement as VisualElement)?.Blur();
+		}
 
 		/// <summary>Called once a frame while the window is on screen.</summary>
 		public void Tick() => Logs.Tick();
@@ -74,8 +80,8 @@ namespace WhiteSparrow.Shared.Logging.Console
 
 			if (evt.keyCode == KeyCode.Escape)
 			{
-				// One thing at a time: the channel menu, then the search text, then the console.
-				if (!Logs.Channels.Close() && !Logs.Toolbar.ClearSearch())
+				// One thing at a time: the suggestions, the channel menu, the search text, then the console.
+				if (!CommandLine.CloseSuggestions() && !Logs.Channels.Close() && !Logs.Toolbar.ClearSearch())
 					ChirpConsole.Close();
 				Swallow(evt);
 			}
