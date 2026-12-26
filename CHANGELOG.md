@@ -13,3 +13,7 @@
 - `ConsoleKeyTrigger`, which opens and closes the console with the backquote key or another. Compiled when the Input System is installed.
 - A toolbar over the log: a button for each level with its count, a channel menu, a text search that ignores the case of ASCII letters, and *Clear*.
   Ctrl+F or Cmd+F goes to the search, and Escape empties it or closes the console.
+- `[ConsoleCommand]` and `[ConsoleOption]`, which make a static member an entry of `ConsoleRegistry` at compile time, in any assembly that references
+  `WhiteSparrow.Logging.Console.Commands`; `[ConsoleOptions]` for the instance members of an object registered with `ConsoleRegistry.Register`; `[ConsoleRange]` for limits.
+  A mistake is a compile error on the member's line (`CHC001` to `CHC008`).
+- Entries are left out of release builds unless marked `Release = true`, and then need the `CHIRP_CONSOLE` define.
