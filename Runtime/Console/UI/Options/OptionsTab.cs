@@ -42,6 +42,8 @@ namespace WhiteSparrow.Shared.Logging.Console
 		private string m_ToggleKeyName;
 		private float m_NextRead;
 		private bool m_TakeFocus;
+		private Foldout m_Reveal;
+		private int m_RevealIn;
 
 		public OptionsTab(ObjectPicker picker)
 		{
@@ -100,7 +102,28 @@ namespace WhiteSparrow.Shared.Logging.Console
 			m_NextRead = 0;
 		}
 
-		public override void OnHidden() => HideTip(m_TipRow);
+		public override void OnHidden()
+		{
+			HideTip(m_TipRow);
+			foreach (EntryRow row in m_Rows.Values)
+				row.OnHidden();
+		}
+
+		/// <summary>Unfolds a group and scrolls it into view, without a search.</summary>
+		public void Reveal(string title)
+		{
+			m_Search.value = "";
+			Build();
+			Group group = m_Groups.Find(each => string.Equals(each.Title, title, StringComparison.OrdinalIgnoreCase));
+			if (group == null)
+				return;
+
+			m_Open[group.Title] = true;
+			Refresh();
+			m_Reveal = group.Foldout;
+			// The rows just made have no place until the panel has laid them out.
+			m_RevealIn = 3;
+		}
 
 		public override void Tick()
 		{
@@ -111,6 +134,12 @@ namespace WhiteSparrow.Shared.Logging.Console
 			}
 
 			Build();
+			if (m_Reveal != null && --m_RevealIn <= 0)
+			{
+				m_Scroll.scrollOffset = new Vector2(0, m_Reveal.layout.y);
+				m_Reveal = null;
+			}
+
 			if (Time.unscaledTime >= m_NextRead)
 				ReadNow();
 		}

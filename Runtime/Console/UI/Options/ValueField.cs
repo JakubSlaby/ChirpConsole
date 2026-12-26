@@ -122,7 +122,13 @@ namespace WhiteSparrow.Shared.Logging.Console
 			var choices = new System.Collections.Generic.List<string>(m_Parameter.EnumNames.Count);
 			for (int i = 0; i < m_Parameter.EnumNames.Count; i++)
 				choices.Add(m_Parameter.EnumNames[i]);
-			m_Dropdown = new DropdownField { choices = choices };
+			// Shown as words, as labels are; the value stays the name.
+			m_Dropdown = new DropdownField
+			{
+				choices = choices,
+				formatListItemCallback = Words,
+				formatSelectedValueCallback = Words,
+			};
 			m_Dropdown.AddToClassList("chirp-value__dropdown");
 			m_Dropdown.RegisterValueChangedCallback(evt =>
 			{
@@ -132,6 +138,9 @@ namespace WhiteSparrow.Shared.Logging.Console
 			});
 			Add(m_Dropdown);
 		}
+
+		// The dropdown also asks before it has a value.
+		private static string Words(string name) => string.IsNullOrEmpty(name) ? "" : ConsoleNames.ToWords(name);
 
 		private void AddPick()
 		{

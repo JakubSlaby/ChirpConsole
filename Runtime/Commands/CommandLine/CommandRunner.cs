@@ -81,7 +81,33 @@ namespace WhiteSparrow.Shared.Logging.Console
 		/// Runs an entry with values. For an option, no value reads it and one sets it, and the result is <c>Label = value</c> either way. What the member
 		/// throws is passed to <see cref="Debug.LogException(Exception)"/>.
 		/// </summary>
-		public static CommandResult Run(ConsoleEntry entry, params ConsoleValue[] arguments)
+		public static CommandResult Run(ConsoleEntry entry, params ConsoleValue[] arguments) => Run(entry, arguments, true);
+
+		/// <summary>Sets an option without writing it to its storage: for the steps of a drag, which ends with <see cref="Run(ConsoleEntry, ConsoleValue[])"/>.</summary>
+		public static CommandResult Preview(ConsoleEntry entry, ConsoleValue value) => Run(entry, new[] { value }, false);
+
+		/// <summary>Sets a stored option to its default and deletes what is stored for it.</summary>
+		public static CommandResult Reset(ConsoleEntry entry)
+		{
+			if (!OptionPersistence.IsStored(entry))
+				return Failed($"'{entry.TypedName}' is not stored, so there is nothing to reset.");
+			if (!OptionPersistence.Remember(entry) || !OptionPersistence.TryGetDefault(entry, out ConsoleValue value))
+				return Failed($"'{entry.TypedName}' has no default to go back to.");
+
+			try
+			{
+				entry.Set(value);
+				OptionPersistence.Delete(entry);
+				return new CommandResult(CommandStatus.Done, $"{entry.Label} = {entry.Value.ToText(entry.Get())}");
+			}
+			catch (Exception exception)
+			{
+				Debug.LogException(exception);
+				return new CommandResult(CommandStatus.Threw, $"'{entry.TypedName}' threw {exception.GetType().Name}.", exception: exception);
+			}
+		}
+
+		private static CommandResult Run(ConsoleEntry entry, ConsoleValue[] arguments, bool store)
 		{
 			string problem = Check(entry, arguments);
 			if (problem != null)
@@ -93,7 +119,15 @@ namespace WhiteSparrow.Shared.Logging.Console
 					return new CommandResult(CommandStatus.Done, entry.Invoke(arguments));
 
 				if (arguments.Length == 1)
+				{
+					// Before the first change, or the changed value would pass for the default.
+					if (OptionPersistence.IsStored(entry))
+						OptionPersistence.Remember(entry);
 					entry.Set(arguments[0]);
+					if (store)
+						OptionPersistence.Write(entry);
+				}
+
 				return new CommandResult(CommandStatus.Done, $"{entry.Label} = {entry.Value.ToText(entry.Get())}");
 			}
 			catch (Exception exception)

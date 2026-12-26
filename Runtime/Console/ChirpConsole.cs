@@ -40,6 +40,22 @@ namespace WhiteSparrow.Shared.Logging.Console
 		[NoAutoStaticsCleanup]
 		private static readonly ChirpLogger s_Channel = new ChirpLogger("Console");
 
+		// The host, and what it was told and has not been told to undo. EndSession clears them all.
+		[NoAutoStaticsCleanup]
+		private static IConsoleHost s_Host;
+
+		[NoAutoStaticsCleanup]
+		private static IConsoleHost s_Blocked;
+
+		[NoAutoStaticsCleanup]
+		private static IConsoleHost s_Paused;
+
+		[NoAutoStaticsCleanup]
+		private static HostOptions s_HostOptions;
+
+		[NoAutoStaticsCleanup]
+		private static bool s_HostFailed;
+
 		/// <summary>Raised after the console opens (true) or closes (false). Forgets its listeners when Play mode ends.</summary>
 		[NoAutoStaticsCleanup]
 		public static event Action<bool> OpenChanged;
@@ -49,6 +65,44 @@ namespace WhiteSparrow.Shared.Logging.Console
 
 		/// <summary>Whether the console is on screen.</summary>
 		public static bool IsOpen => s_IsOpen;
+
+		/// <summary>
+		/// What blocks the game's input, and pauses the game if <c>Console/Pause Game</c> is on, while the console is open; null for none, and then
+		/// that option is not there. It is cleared when Play mode ends, so set it from a startup method or later.
+		/// </summary>
+		/// <remarks>What a host throws is logged once and does not stop the console.</remarks>
+		public static IConsoleHost Host
+		{
+			get => s_Host;
+			set
+			{
+				if (ReferenceEquals(s_Host, value))
+					return;
+
+				s_Host = value;
+				s_HostFailed = false;
+				if (value == null && s_HostOptions != null)
+				{
+					ConsoleRegistry.Unregister(s_HostOptions);
+					s_HostOptions = null;
+				}
+				else if (value != null && s_HostOptions == null)
+				{
+					s_HostOptions = new HostOptions();
+					try
+					{
+						ConsoleRegistry.Register(s_HostOptions);
+					}
+					catch (InvalidOperationException exception)
+					{
+						// The game has an entry of that name.
+						Debug.LogException(exception);
+					}
+				}
+
+				SyncHost();
+			}
+		}
 
 		/// <summary>The kept lines; null until installed.</summary>
 		internal static LogStore Store => s_Store;
@@ -102,6 +156,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 
 			s_Behaviour.gameObject.SetActive(true);
 			s_IsOpen = true;
+			SyncHost();
 			OpenChanged?.Invoke(true);
 		}
 
@@ -139,6 +194,83 @@ namespace WhiteSparrow.Shared.Logging.Console
 			CommandResult result = CommandRunner.Run(entry, arguments);
 			Report(result);
 			return result;
+		}
+
+		/// <summary>Sets a stored option to its default, as the button on its row does: the line that would do it and its result go into the log.</summary>
+		internal static CommandResult Reset(ConsoleEntry entry)
+		{
+			Write(LogLevel.Log, "> reset " + entry.TypedName);
+			CommandResult result = CommandRunner.Reset(entry);
+			Report(result);
+			return result;
+		}
+
+		/// <summary>Tells the host what has changed: blocked while open, paused while open with the option on, and undone on the one that was told.</summary>
+		internal static void SyncHost()
+		{
+			// The state is set before each call, so that nothing is told twice, whatever a host does.
+			if (s_Paused != null && !ReferenceEquals(s_Paused, ToPause()))
+			{
+				IConsoleHost host = s_Paused;
+				s_Paused = null;
+				SetPaused(host, false);
+			}
+
+			if (s_Blocked != null && !ReferenceEquals(s_Blocked, ToBlock()))
+			{
+				IConsoleHost host = s_Blocked;
+				s_Blocked = null;
+				SetInputBlocked(host, false);
+			}
+
+			if (s_Blocked == null && ToBlock() != null)
+			{
+				s_Blocked = ToBlock();
+				SetInputBlocked(s_Blocked, true);
+			}
+
+			if (s_Paused == null && ToPause() != null)
+			{
+				s_Paused = ToPause();
+				SetPaused(s_Paused, true);
+			}
+		}
+
+		private static IConsoleHost ToBlock() => s_IsOpen ? s_Host : null;
+
+		private static IConsoleHost ToPause() => s_HostOptions != null && s_HostOptions.PauseGame ? ToBlock() : null;
+
+		private static void SetInputBlocked(IConsoleHost host, bool blocked)
+		{
+			try
+			{
+				host.SetInputBlocked(blocked);
+			}
+			catch (Exception exception)
+			{
+				LogHostFailure(exception);
+			}
+		}
+
+		private static void SetPaused(IConsoleHost host, bool paused)
+		{
+			try
+			{
+				host.SetPaused(paused);
+			}
+			catch (Exception exception)
+			{
+				LogHostFailure(exception);
+			}
+		}
+
+		private static void LogHostFailure(Exception exception)
+		{
+			if (s_HostFailed)
+				return;
+
+			s_HostFailed = true;
+			Debug.LogException(exception);
 		}
 
 		/// <summary>Writes what a run gave. What was thrown is logged already.</summary>
@@ -188,6 +320,8 @@ namespace WhiteSparrow.Shared.Logging.Console
 				return;
 
 			s_IsOpen = false;
+			SyncHost();
+			OptionPersistence.Flush();
 			OpenChanged?.Invoke(false);
 		}
 
@@ -213,6 +347,10 @@ namespace WhiteSparrow.Shared.Logging.Console
 				UnityEngine.Object.Destroy(s_Behaviour.gameObject);
 			s_Behaviour = null;
 			s_IsOpen = false;
+			Host = null;
+			// Also what a window that went without a word left behind.
+			SyncHost();
+			OptionPersistence.Flush();
 			s_InSession = false;
 			OpenChanged = null;
 			if (s_Output != null)

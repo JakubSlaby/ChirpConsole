@@ -79,9 +79,32 @@ namespace WhiteSparrow.Shared.Logging.Console
 				Destroy(m_Panel);
 		}
 
+		private bool IsDragging()
+		{
+			IPanel panel = Window.panel;
+			if (panel == null)
+				return false;
+
+			for (int pointer = 0; pointer < PointerId.maxPointers; pointer++)
+			{
+				if (panel.GetCapturingElement(pointer) != null)
+					return true;
+			}
+
+			return false;
+		}
+
 		private void ApplyScale()
 		{
-			float scale = ChirpConsole.ScaleOverride > 0 ? ChirpConsole.ScaleOverride : ScaleFor(Screen.dpi, Screen.height);
+			// Not under a drag: the slider of the scale would move away from the pointer that sets it.
+			if (IsDragging())
+				return;
+
+			// What tests set comes first, then Console/Scale, then the screen.
+			float scale =
+				ChirpConsole.ScaleOverride > 0 ? ChirpConsole.ScaleOverride
+				: ConsoleSettings.Scale > 0 ? ConsoleSettings.Scale
+				: ScaleFor(Screen.dpi, Screen.height);
 			if (!Mathf.Approximately(m_Panel.scale, scale))
 				m_Panel.scale = scale;
 		}

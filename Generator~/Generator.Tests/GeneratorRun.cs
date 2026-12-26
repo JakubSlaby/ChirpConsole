@@ -50,6 +50,7 @@ namespace WhiteSparrow.Shared.Logging.Console.Generator.Tests
 			var options = new CSharpParseOptions(LanguageVersion.CSharp9, preprocessorSymbols: symbols);
 			var trees = Directory
 				.GetFiles(CommandsFolder(), "*.cs")
+				.Concat(Directory.GetFiles(Path.Combine(CommandsFolder(), "Storage"), "*.cs"))
 				.Select(f => CSharpSyntaxTree.ParseText(File.ReadAllText(f), options, f))
 				.Append(CSharpSyntaxTree.ParseText(UnityStubs.c_Source, options, "UnityStubs.cs"))
 				.Append(CSharpSyntaxTree.ParseText(source, options, c_SourceFile));

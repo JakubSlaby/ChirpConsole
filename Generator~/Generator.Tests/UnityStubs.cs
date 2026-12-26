@@ -31,6 +31,26 @@ namespace UnityEngine
 	{
 		public static void LogWarning(object message) { }
 		public static void LogError(object message) { }
+		public static void LogException(Exception exception) { }
+	}
+
+	public static class Application
+	{
+		public static event Action<bool> focusChanged;
+		public static event Action quitting;
+	}
+
+	public static class PlayerPrefs
+	{
+		public static bool HasKey(string key) => false;
+		public static int GetInt(string key, int fallback) => fallback;
+		public static float GetFloat(string key, float fallback) => fallback;
+		public static string GetString(string key, string fallback) => fallback;
+		public static void SetInt(string key, int value) { }
+		public static void SetFloat(string key, float value) { }
+		public static void SetString(string key, string value) { }
+		public static void DeleteKey(string key) { }
+		public static void Save() { }
 	}
 
 	public enum RuntimeInitializeLoadType { AfterSceneLoad, BeforeSceneLoad, AfterAssembliesLoaded, BeforeSplashScreen, SubsystemRegistration }
@@ -46,6 +66,7 @@ namespace Unity.Scripting.LifecycleManagement
 {
 	public class AutoStaticsCleanupAttribute : Attribute { }
 	public class NoAutoStaticsCleanupAttribute : Attribute { }
+	public class OnExitingPlayModeAttribute : Attribute { }
 }
 ";
 	}

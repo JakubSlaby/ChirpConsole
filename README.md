@@ -2,7 +2,8 @@
 
 An in-game console for [Chirp](https://github.com/JakubSlaby/Chirp). Press the backquote key in Play mode and the log opens over the game: one tight line
 per log, and the full text of the selected one below. A toolbar narrows the log by level, channel and text, and a command line under the log runs the
-game's own commands. An *Options* tab shows the same commands and options as controls, and an option or command can have a hotkey.
+game's own commands. An *Options* tab shows the same commands and options as controls, an option or command can have a hotkey, and an option can keep its
+value between sessions.
 
 ## Installing
 
@@ -33,13 +34,14 @@ or the panel's sorting order (1000).
 | Another key | `ConsoleKeyTrigger.Key`, in the `WhiteSparrow.Logging.Console.InputSystem` assembly. `Key.None` for no key. Set it in every Play session: it goes back to backquote when Play mode ends. |
 | Know when it opens | `ChirpConsole.OpenChanged`. It forgets its listeners when Play mode ends, so subscribe in every Play session. |
 
-Each Play session starts with an empty log. The console does not block the game's own input.
+Each Play session starts with an empty log. The console blocks the game's input only through a [host](#the-host).
 
-The window has two tabs, *Logs* (the log and the command line) and [*Options*](#the-options-tab). It opens on the tab it was closed on.
+The window has two tabs, *Logs* (the log and the command line) and [*Options*](#the-options-tab). It opens on the tab it was closed on. The gear on
+the title bar opens the console's own [settings](#the-consoles-settings).
 
 ## The log
 
-A row shows the time of day, a bar in the colour of the level, the channel, the first line of the message, and how often it repeated (`x14`). Rich-text
+A row shows the time of day (or what [`Console/Time`](#the-consoles-settings) says), a bar in the colour of the level, the channel, the first line of the message, and how often it repeated (`x14`). Rich-text
 tags and Chirp's markdown marks are taken out. A row shows at most 512 bytes.
 
 - **Scrolling:** the wheel, the scroll bar, the arrow keys, Page Up, Page Down, Home and End. The list follows the newest line while it is at the end.
@@ -47,6 +49,7 @@ tags and Chirp's markdown marks are taken out. A row shows at most 512 bytes.
 - **Selecting** a line shows all of it below: the full time, the message with its formatting, and the stack trace. *Copy* puts it on the clipboard as plain
   text. Chirp records a stack trace from `Assert` up, so other lines have none.
 - **Size:** the panel scales with the screen's density, from 1 at 96 dpi to 3, and less where the screen would hold fewer than 360 units of height.
+  [`Console/Scale`](#the-consoles-settings) sets it instead.
 
 Chirp 0.13 passes on an exception's message but not its type, so that is what a row shows.
 
@@ -108,12 +111,13 @@ into the line instead.
 Suggestions are names that start with the text, then names with a part that does, then names that contain it, eight at most. With the name typed, they
 show the command's parameters and the values of the argument at the end, where there are values to choose from: an enum, a `bool` or a scene object.
 
-Built in, in every build that has the console: `help` lists everything, `help <name>` describes one, and `clear` empties the log.
+Built in, in every build that has the console: `help` lists everything, `help <name>` describes one, `clear` empties the log, and `reset <name>` sets a
+[stored option](#storing-a-value) back to its default.
 
 ## The options tab
 
-Every entry of the registry, in groups by the first part of its path. A group can be folded. The search takes words and keeps the rows whose typed name,
-path or description has all of them.
+Every entry of the registry, in groups by the first part of its path. A group can be folded. The search keeps the rows whose typed name
+or path contains the text, case ignored.
 
 | Entry | Row |
 | --- | --- |
@@ -121,6 +125,7 @@ path or description has all of them.
 | `int`, `float` | A field, with a slider when `[ConsoleRange]` gives both ends. |
 | `string`, enum, scene object | A field, a dropdown, a button that opens the picker. |
 | Read-only option | Its value, as text. |
+| Stored option | Its control and *Reset*, which sets the default and forgets the stored value. |
 | Command | A field per parameter and *Run*. *Run* first asks for a scene object that is still missing. |
 
 - A change takes effect at once and is written to the log as the command line writes it. Dragging a slider writes one line, when it is let go.
@@ -209,7 +214,7 @@ internal static class HitOptions
 | Parameters | Default values are kept. `[ConsoleRange(min, max)]` limits an `int` or `float`, option or parameter, in the console; the registry does not enforce it on code. |
 | Result | Whatever a command returns is turned into text. |
 | `Hotkey` | See [Hotkeys](#hotkeys). |
-| `Storage`, `ApplyAfterSceneLoad` | Accepted and kept on the entry. Nothing acts on them yet. |
+| `Storage`, `ApplyAfterSceneLoad` | See [Storing a value](#storing-a-value). |
 
 ### Options objects
 
@@ -237,6 +242,37 @@ ConsoleRegistry.Unregister(options);
 - **Every registered object is forgotten when Play mode ends**, as are the listeners of `ConsoleRegistry.Changed`. Register in every Play session.
 - Never a `MonoBehaviour`. A command reaches a scene object by taking it as a parameter.
 
+### Storing a value
+
+An option that names a storage keeps its value between sessions:
+
+```csharp
+[ConsoleOption(Storage = ConsoleStorage.PlayerPrefs)]                  // built in
+internal static bool DrawCasts { get; set; }
+
+[ConsoleOption(Storage = "cloud", ApplyAfterSceneLoad = true)]         // ConsoleStorage.Register("cloud", new CloudStorage())
+internal static float Volume = 1f;
+```
+
+| Moment | What happens |
+| --- | --- |
+| Start of the game, or of a Play session | The member's present value is remembered as its default, and a stored value, if there is one, is set on it. This happens after all assemblies are loaded and before the first scene, so read the value from `BeforeSceneLoad` on. |
+| `ApplyAfterSceneLoad = true` | The same, after the first scene has loaded, for a value the scene would otherwise overwrite. |
+| Registered later (an options object, or its storage) | The same, at once. |
+| Changed in the console (tab, command line or hotkey) | Set, then written. Dragging a slider writes when it is let go. |
+| Changed by game code | **Not written.** The console does not see it. `ConsoleRegistry.Save("hits.draw-casts")` writes the present value. |
+| *Reset* on the row, or `reset <name>` | The default is set, and the stored value deleted. |
+| The stored value no longer fits (the type changed, the enum name is gone, out of range) | Ignored with one warning. |
+
+- The key is `chirp.console/` and the typed name, so renaming an entry loses its value. An enum is stored by name, a `bool` as 0 or 1.
+- A storage is flushed when the console closes, when the application loses the focus or quits, and when Play mode ends; not with every change.
+- With domain reload off, a static member that nothing sets back keeps last session's value. The default stays the one from the first session.
+
+**Writing a storage:** implement `IConsoleOptionStorage` (`TryRead`, `Write`, `Delete`, `Flush`) and give it to `ConsoleStorage.Register(id, storage)`.
+It is forgotten when Play mode ends, so register it in every session, from a startup method. A storage sees `int`, `float`, `bool` and `string` values; an
+enum comes as the string of its name. When a stored value is not of the kind asked for, give one of another kind and the console ignores it with a
+warning. What a storage throws is logged once, and the console goes on. A scene object cannot be stored.
+
 ### Builds
 
 | | Editor, development build | Release build with `CHIRP_CONSOLE` | Release build |
@@ -261,10 +297,42 @@ A development build is one with `DEVELOPMENT_BUILD` defined, which Unity has mar
 | `CHC007` | `Storage` on an option that cannot be set. |
 | `CHC008` | A `ref`, `out` or `params` parameter, a generic method, a member of a generic class, an indexer, or a property's accessor. |
 
+## The host
+
+While it is open the console can ask the game to stand aside. Give it an `IConsoleHost`:
+
+```csharp
+internal sealed class GameConsoleHost : IConsoleHost
+{
+	public void SetInputBlocked(bool blocked) => PlayerInput.SetBlocked(this, blocked);
+	public void SetPaused(bool paused) => Pause.Set(this, paused);
+}
+
+ChirpConsole.Host = new GameConsoleHost();
+```
+
+- Opening calls `SetInputBlocked(true)`, and `SetPaused(true)` when *Pause Game* is on. The game otherwise keeps running.
+- The console undoes exactly what it did, on the same object: when it closes, when its object is destroyed, when the host is replaced or cleared, and
+  when Play mode ends.
+- The host is cleared when Play mode ends, so set it in every Play session.
+- `Console/Pause Game` is in the registry only while a host is set.
+- What a host throws is logged once and does not stop the console from opening or closing.
+
+## The console's settings
+
+In the group `Console`, kept in PlayerPrefs, and in every build that has the console. The gear on the title bar shows them.
+
+| Option | Values | Default |
+| --- | --- | --- |
+| `Console/Time` | `Off`, `Clock` (time of day), `SinceLaunch` (seconds since the game started). Off gives the column to the message. | `Clock` |
+| `Console/Pause Game` | on, off. There while a [host](#the-host) is set. | off |
+| `Console/Scale` | 0 follows the screen; otherwise 1 to 3 in quarter steps. A slider applies it when it is let go. | 0 |
+
 ## Tests
 
 The EditMode tests are in `Tests/Editor`, the PlayMode tests in `Tests/Runtime`. Add `com.jakubslaby.chirp.console` to `testables` in the project's `Packages/manifest.json`. They expect the
-`CHIRP` define and Chirp's Unity output to be registered. While it is listed there, the tests' own entries, under `Chirp Tests`, are in the console too.
+`CHIRP` define and Chirp's Unity output to be registered. One test writes and deletes `chirp.console/test-only.value` in PlayerPrefs; the others use
+storages in memory. While it is listed there, the tests' own entries, under `Chirp Tests`, are in the console too.
 
 The generator's source is in `Generator~`, which Unity ignores, with tests of its own: `dotnet test Generator~/ConsoleGenerator.sln`, which needs the .NET 10 SDK. After an edit to it or to
 `ConsoleNames.cs`, run `Generator~/build.sh` and commit the DLL. An EditMode test fails while the DLL is behind its source.

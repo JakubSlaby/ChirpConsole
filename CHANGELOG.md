@@ -22,3 +22,8 @@
 - Tabs in the window: *Logs* and *Options*. The options tab shows every entry as a row with controls, in groups, with a search.
 - An object picker for scene object parameters, from the options tab and, with F1 or *All objects…*, from the command line.
 - Hotkeys: `Hotkey` on a command or a `bool` option, with the Input System.
+- Stored options: `Storage` on `[ConsoleOption]`, with `ConsoleStorage.PlayerPrefs` built in and `IConsoleOptionStorage` for others, applied before
+  the first scene or, with `ApplyAfterSceneLoad`, after it. *Reset* on a row, `reset <name>`, and `ConsoleRegistry.Save` for values game code changed.
+- `ChirpConsole.Host` (`IConsoleHost`), which blocks the game's input while the console is open and pauses it when *Pause Game* is on.
+- The console's own settings, `Console/Time`, `Console/Pause Game` and `Console/Scale`, and a gear on the title bar that shows them.
+- Enum values show as words in the options tab's dropdowns.

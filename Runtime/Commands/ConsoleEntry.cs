@@ -56,6 +56,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 			Path = path;
 			Group = ConsoleNames.GroupOf(path);
 			Label = ConsoleNames.LabelOf(path);
+			Source = this;
 			TypedName = ConsoleNames.ToTypedName(path);
 			Description = description;
 			Hotkey = hotkey;
@@ -74,6 +75,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 			ApplyAfterSceneLoad = source.ApplyAfterSceneLoad;
 			Table = source.Table;
 			Target = target;
+			Source = source;
 		}
 
 		/// <summary>Group and label: <c>Hits/Draw Casts</c>.</summary>
@@ -114,6 +116,9 @@ namespace WhiteSparrow.Shared.Logging.Console
 
 		/// <summary>The options object it acts on; null for a static member.</summary>
 		public object Target { get; }
+
+		/// <summary>For an entry of an options object, the entry of its class; otherwise itself.</summary>
+		internal ConsoleEntry Source { get; private set; }
 
 		/// <summary>The assembly it was marked in.</summary>
 		internal string Table { get; set; }
