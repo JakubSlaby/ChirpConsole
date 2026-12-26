@@ -72,9 +72,9 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 			Assert.AreEqual("23", ((OptionRow)Row("alive")).ReadOut);
 			Assert.IsNotNull(Row("press").Q<Button>(className: "chirp-option__run"));
 			Assert.IsTrue(m_Tab.Q<Foldout>().Q<Toggle>().value, "a toggle's event does not fold its group");
-			CollectionAssert.Contains(Lines(), "> chirp-panel.draw true");
+			CollectionAssert.Contains(Lines(), "> /chirp-panel.draw true");
 			CollectionAssert.Contains(Lines(), "  Draw = true");
-			CollectionAssert.DoesNotContain(Lines(), "> chirp-panel.damage 40", "a drag writes when it is let go");
+			CollectionAssert.DoesNotContain(Lines(), "> /chirp-panel.damage 40", "a drag writes when it is let go");
 		}
 
 		[UnityTest]
@@ -173,7 +173,7 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 
 				Assert.AreSame(grunt, m_Options.HealedTarget);
 				Assert.AreEqual(25, m_Options.Healed);
-				CollectionAssert.Contains(Lines(), "> chirp-panel.heal \"Chirp Grunt\" 25");
+				CollectionAssert.Contains(Lines(), "> /chirp-panel.heal \"Chirp Grunt\" 25");
 
 				m_Window.Show(m_Window.Logs);
 				ChirpConsole.Close();
@@ -212,7 +212,7 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 			yield return null;
 
 			Assert.AreEqual(1, m_Options.Pressed);
-			CollectionAssert.AreEqual(new[] { "> chirp-panel.press" }, Lines());
+			CollectionAssert.AreEqual(new[] { "> /chirp-panel.press" }, Lines());
 		}
 
 		[UnityTest]

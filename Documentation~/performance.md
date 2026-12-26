@@ -5,7 +5,7 @@
 The *Performance* tab shows the figures with a graph of frame times and one of managed memory, the number of lines, dropped lines and text in use of
 the log, and the lines at each level. The same frame figures can stay over the game in a small overlay, with the console closed: set
 [`Console/Performance Overlay`](console.md#the-consoles-settings), from the tab, the options tab or the command line
-(`console.performance-overlay figures`). The overlay takes no pointer and no keys, blocks no input, does not count as the console being open, and is
+(`/console.performance-overlay figures`). The overlay takes no pointer and no keys, blocks no input, does not count as the console being open, and is
 drawn under the console's window. With the setting stored as on, it is there as soon as the console is installed, without ever being opened.
 
 | Figure | Meaning |

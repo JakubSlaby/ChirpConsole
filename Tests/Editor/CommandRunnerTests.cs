@@ -67,6 +67,24 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 		}
 
 		[Test]
+		public void TheNameMayStartWithOneSlashAndASlashAloneIsNothing()
+		{
+			ConsoleTestMembers.Count = 3;
+			Assert.AreEqual("Count = 7", Done("/chirp-tests.count 7"));
+			Assert.AreEqual("2.5", Done("  /chirp-tests.half 5"));
+			StringAssert.Contains("nothing to run", Failed("/"));
+			StringAssert.Contains("There is no command '/chirp-tests.count'", Failed("//chirp-tests.count"));
+			StringAssert.Contains("an int", Failed("/chirp-tests.count /5"), "only the name's slash is left out");
+		}
+
+		[Test]
+		public void AnEntryIsDescribedAsItIsTyped()
+		{
+			Assert.IsTrue(ConsoleRegistry.TryGet("chirp-tests.count", out ConsoleEntry count));
+			Assert.AreEqual("/chirp-tests.count 9", CommandRunner.Describe(count, ConsoleValue.From(9)));
+		}
+
+		[Test]
 		public void AnUnknownNameSuggestsTheNearest()
 		{
 			Assert.AreEqual("There is no command 'chirp-tests.cuont'. Did you mean 'chirp-tests.count'?", Failed("chirp-tests.cuont 1"));

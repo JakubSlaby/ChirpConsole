@@ -268,7 +268,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 		/// <summary>Sets a stored option to its default, as the button on its row does: the line that would do it and its result go into the log.</summary>
 		internal static CommandResult Reset(ConsoleEntry entry)
 		{
-			Write(LogLevel.Log, "> reset " + entry.TypedName);
+			Write(LogLevel.Log, "> /reset " + entry.TypedName);
 			CommandResult result = CommandRunner.Reset(entry);
 			Report(result);
 			return result;

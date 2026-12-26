@@ -19,7 +19,7 @@ internal static float Volume = 1f;
 | Registered later (an options object, or its storage) | The same, at once. |
 | Changed in the console (tab, command line or hotkey) | Set, then written. Dragging a slider writes when it is let go. |
 | Changed by game code | **Not written.** The console does not see it. `ConsoleRegistry.Save("stored.lives")` writes the present value. |
-| *Reset* on the row, or `reset <name>` | The default is set, and the stored value deleted. |
+| *Reset* on the row, or `/reset <name>` | The default is set, and the stored value deleted. |
 | The stored value no longer fits (the type changed, the enum name is gone, out of range) | Ignored with one warning. |
 
 - The key is `chirp.console/` and the typed name, so renaming an entry loses its value. An enum is stored by name, a `bool` as 0 or 1.

@@ -90,18 +90,18 @@ ConsoleRegistry.Unregister(m_SouthSpawner);
 
 ## The command line
 
-The field under the log has the keys when the console opens. Type a name and arguments and press Enter. The line and what it gave appear in the log on
+The field under the log has the keys when the console opens. Type `/`, and every command and option is listed; go on with a name and arguments and press Enter. The line and what it gave appear in the log on
 the `Console` channel; those lines go straight into the console and never to Unity's log.
 
 ```text
-> hit.damage 1.5
+> /hit.damage 1.5
   Damage = 1.5
-> help hit.damage
+> /help hit.damage
 ```
 
 | Rule | |
 | --- | --- |
-| Line | `name argument argument`. Case is ignored in names. Quotes hold an argument with spaces, and `\"` is a quote as text. |
+| Line | `/name argument argument`. A line without the slash runs too, but nothing is suggested for it. Case is ignored in names. Quotes hold an argument with spaces, and `\"` is a quote as text. |
 | Options | The name alone prints the value. With a value it is set, and the value it then has is printed. |
 | `bool` | `true`, `false`, `on`, `off`, `1`, `0`. |
 | Numbers | With a point as the decimal mark, whatever the system's language. `NaN` and infinity are refused, as is a number outside its `[ConsoleRange]`. |
@@ -110,22 +110,28 @@ the `Console` channel; those lines go straight into the console and never to Uni
 | Arguments | Optional ones can be left out. Anything else that is missing, left over or out of range is an error that names the parameter and what it takes. |
 | Errors | An unknown name suggests the nearest one. A command that throws is logged as any exception is. |
 
-**A command that needs a scene object, typed without one, asks for it:** the list shows the fitting objects, and Enter or a click on one runs the command
-on that very object, so two with the same name can be told apart here. Typing narrows the list. When a value still has to follow, the object's path goes
-into the line instead.
+**The tip**, right over the field, shows the command's parameters with the one being typed standing out, and what Tab fills in for it.
+
+**A scene object is searched for with Tab.** The loaded scenes are not looked through before that. What is typed of the argument is the filter, by name and
+by path; with nothing typed, everything that fits is listed. Typing on narrows the list, and a second Tab takes the marked object's path into the line. The
+search ends with its argument, or with Escape. Enter or a click on an object runs the command on that very object, so two with the same name can be told
+apart here. When a value still has to follow, or the parameter is optional, the object's path goes into the line instead.
+
+A command that needs a scene object and is run without one asks for it: the search starts by itself.
 
 | Key | |
 | --- | --- |
-| Tab | Takes the marked suggestion into the line. |
-| F1 | Where a scene object is expected: opens the [object picker](#picking-an-object), as a click on *All objects…* under the suggestions does. |
+| Tab | Takes the marked suggestion into the line. Where a scene object is expected and nothing is listed yet, searches the scene. After Escape, brings the suggestions back. |
+| F1 | Where a scene object is expected: opens the [object picker](#picking-an-object), as a click on *Object picker…* under the found objects does. |
 | Up, Down | Move the mark while there are suggestions; otherwise go through the last 32 lines of this Play session. |
-| Enter | Runs the line. It takes the marked suggestion instead when the arrows moved the mark, or when an object is asked for and the line does not name one. |
-| Escape | Closes the suggestions. |
+| Enter | Runs the line. It takes the marked suggestion instead when the arrows moved the mark, or when the scene was searched and the line does not name an object. |
+| Escape | Closes the suggestions and the tip. |
 
-Suggestions are names that start with the text, then names with a part that does, then names that contain it, eight at most. With the name typed, they
-show the command's parameters and the values of the argument at the end, where there are values to choose from: an enum, a `bool` or a scene object.
+Suggestions are names that start with the text, then names with a part that does, then names that contain it. Eight are on screen at a time; the arrows and
+the wheel reach the rest. With the name typed, they are the values of the argument at the end, where there are values to choose from: an enum or a `bool`
+at once, a scene object after Tab.
 
-Built in, in every build that has the console: `help` lists everything, `help <name>` describes one, `clear` empties the log, and `reset <name>` sets a
+Built in, in every build that has the console: `/help` lists everything, `/help <name>` describes one, `/clear` empties the log, and `/reset <name>` sets a
 [stored option](storage.md) back to its default.
 
 ## The options tab
@@ -154,7 +160,7 @@ or path contains the text, case ignored.
 
 The picker lists the objects of the loaded scenes that fit a parameter, each with its path, with a search field. *Inactive* (off at first) includes the
 inactive ones. Up, Down and Enter, or a click, pick one; Escape closes it. A pick on the command line runs a command that was only waiting for it, and
-otherwise puts the object's path into the line. It shows everything that fits, where the suggestions under the command line show eight.
+otherwise puts the object's path into the line.
 
 ## Hotkeys
 

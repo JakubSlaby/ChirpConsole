@@ -54,7 +54,7 @@ To add a command, mark a static method. Its asmdef needs a reference to `WhiteSp
 internal static int Add(int left, int right = 1) => left + right;
 ```
 
-Typed into the command line as `playground.add 2 3`, it prints `5`.
+Typed into the command line as `/playground.add 2 3`, it prints `5`.
 
 **A release build has no console** unless the project defines `CHIRP_CONSOLE`, and then only entries marked `Release = true`.
 

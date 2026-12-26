@@ -23,26 +23,29 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 		[Test]
 		public void NamesThatStartWithTheTextComeFirstThenPartsThenTheRest()
 		{
-			CollectionAssert.AreEqual(new[] { "heal", "health.kill", "player.heal", "cheat" }, Texts("HEA"));
-			Assert.AreEqual("heal ", m_Suggestions.Items[0].Line);
+			CollectionAssert.AreEqual(new[] { "/heal", "/health.kill", "/player.heal", "/cheat" }, Texts("/HEA"));
+			Assert.AreEqual("/heal ", m_Suggestions.Items[0].Line);
 			Assert.IsNull(m_Suggestions.Header);
 		}
 
 		[Test]
-		public void ThereAreAtMostEight()
+		public void ASlashAloneSuggestsEveryNameAndNoSlashNone()
 		{
 			for (int i = 0; i < 10; i++)
 				Add($"Many/Entry {i}");
 
-			Assert.AreEqual(CommandSuggestions.c_Max, Texts("many").Length);
-			Assert.AreEqual("many.entry-0", m_Suggestions.Items[0].Text);
+			Assert.AreEqual(15, Texts("/").Length);
+			Assert.AreEqual("/cheat", m_Suggestions.Items[0].Text);
+			CollectionAssert.IsEmpty(Texts("heal"));
+			CollectionAssert.IsEmpty(Texts("heal "));
+			Assert.IsNull(m_Suggestions.Header);
 		}
 
 		[Test]
 		public void AnEmptyLineAndAnUnknownNameSuggestNothing()
 		{
 			CollectionAssert.IsEmpty(Texts(""));
-			CollectionAssert.IsEmpty(Texts("nothing like it"));
+			CollectionAssert.IsEmpty(Texts("/nothing like it"));
 			Assert.IsNull(m_Suggestions.Header);
 		}
 
@@ -61,16 +64,19 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 				)
 			);
 
-			CollectionAssert.AreEqual(new[] { "Off", "Slow", "Fast" }, Texts("set "));
-			Assert.AreEqual("set <mode: ConsoleTestMode> <on: bool = true>", m_Suggestions.Header);
-			CollectionAssert.AreEqual(new[] { "Slow", "Fast" }, Texts("set s"), "the start before the middle");
-			Assert.AreEqual("set Slow ", m_Suggestions.Items[0].Line);
+			CollectionAssert.AreEqual(new[] { "Off", "Slow", "Fast" }, Texts("/set "));
+			Assert.AreEqual("/set <mode: ConsoleTestMode> <on: bool = true>", m_Suggestions.Header);
+			Assert.AreEqual("/set", m_Suggestions.HeaderStart);
+			Assert.AreEqual("<mode: ConsoleTestMode>", m_Suggestions.HeaderCurrent);
+			Assert.AreEqual("<on: bool = true>", m_Suggestions.HeaderEnd);
+			CollectionAssert.AreEqual(new[] { "Slow", "Fast" }, Texts("/set s"), "the start before the middle");
+			Assert.AreEqual("/set Slow ", m_Suggestions.Items[0].Line);
 
-			CollectionAssert.AreEqual(new[] { "true", "false" }, Texts("set Off "));
-			CollectionAssert.AreEqual(new[] { "false" }, Texts("set Off f"));
-			Assert.AreEqual("set Off false ", m_Suggestions.Items[0].Line);
+			CollectionAssert.AreEqual(new[] { "true", "false" }, Texts("/set Off "));
+			CollectionAssert.AreEqual(new[] { "false" }, Texts("/set Off f"));
+			Assert.AreEqual("/set Off false ", m_Suggestions.Items[0].Line);
 
-			CollectionAssert.IsEmpty(Texts("set Off false "), "nothing is left to type");
+			CollectionAssert.IsEmpty(Texts("/set Off false "), "nothing is left to type");
 			Assert.IsNotNull(m_Suggestions.Header);
 			Assert.IsFalse(m_Suggestions.AsksForTarget);
 		}
@@ -81,10 +87,10 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 			ConsoleRegistry.Add(new ConsoleEntry("Flag", new ConsoleParameter("Flag", ConsoleValueKind.Bool), _ => ConsoleValue.From(true), (object _, in ConsoleValue __) => { }));
 			ConsoleRegistry.Add(new ConsoleEntry("Fixed", new ConsoleParameter("Fixed", ConsoleValueKind.Bool), _ => ConsoleValue.From(true), null));
 
-			CollectionAssert.AreEqual(new[] { "true", "false" }, Texts("flag "));
-			Assert.AreEqual("flag <value: bool>", m_Suggestions.Header);
-			CollectionAssert.IsEmpty(Texts("fixed "));
-			Assert.AreEqual("fixed (read only)", m_Suggestions.Header);
+			CollectionAssert.AreEqual(new[] { "true", "false" }, Texts("/flag "));
+			Assert.AreEqual("/flag <value: bool>", m_Suggestions.Header);
+			CollectionAssert.IsEmpty(Texts("/fixed "));
+			Assert.AreEqual("/fixed (read only)", m_Suggestions.Header);
 		}
 
 		private static void Add(string path) => ConsoleRegistry.Add(new ConsoleEntry(path, new ConsoleParameter[0], (object target, in ConsoleArguments arguments) => null));

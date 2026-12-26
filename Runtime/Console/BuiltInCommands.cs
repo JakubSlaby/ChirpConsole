@@ -19,6 +19,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 				return;
 			}
 
+			name = CommandRunner.WithoutSlash(name);
 			if (!ConsoleRegistry.TryGet(name, out ConsoleEntry entry))
 			{
 				ChirpConsole.Write(LogLevel.Error, "  " + CommandRunner.DescribeUnknown(name));
@@ -44,6 +45,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 		[ConsoleCommand("Reset", Release = true, Description = "Sets a stored option to its default and forgets the stored value.")]
 		internal static void Reset(string name)
 		{
+			name = CommandRunner.WithoutSlash(name);
 			if (ConsoleRegistry.TryGet(name, out ConsoleEntry entry))
 				ChirpConsole.Report(CommandRunner.Reset(entry));
 			else
@@ -53,7 +55,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 		private static string Summary(ConsoleEntry entry)
 		{
 			string signature = CommandSuggestions.Signature(entry);
-			string summary = signature.Length == 0 ? entry.TypedName : entry.TypedName + " " + signature;
+			string summary = CommandRunner.c_Slash + entry.TypedName + (signature.Length == 0 ? "" : " " + signature);
 			return string.IsNullOrEmpty(entry.Description) ? summary : summary + "  " + entry.Description;
 		}
 

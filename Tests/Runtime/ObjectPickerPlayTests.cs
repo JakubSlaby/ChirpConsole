@@ -164,25 +164,26 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 			yield return null;
 			var field = m_Window.Q<TextField>("chirp-console-command");
 
-			m_Window.CommandLine.Text = "chirp-tests.poke ";
+			m_Window.CommandLine.Text = "/chirp-tests.poke ";
 			Press(KeyCode.F1);
 			yield return null;
 			Assert.IsTrue(m_Picker.IsOpen);
-			Assert.AreEqual(12, m_Picker.Shown.Count, "the short list stops at eight");
+			Assert.AreEqual(12, m_Picker.Shown.Count);
 			Assert.IsFalse(m_Window.CommandLine.ShowsSuggestions);
 			m_Picker.Pick(11);
 			yield return null;
-			CollectionAssert.Contains(OptionsTabPlayTests.Lines(), "> chirp-tests.poke \"Chirp Target 11\"");
+			CollectionAssert.Contains(OptionsTabPlayTests.Lines(), "> /chirp-tests.poke \"Chirp Target 11\"");
 			Assert.AreEqual("", field.value);
 
-			m_Window.CommandLine.Text = "chirp-tests.give ";
+			m_Window.CommandLine.Text = "/chirp-tests.give ";
+			Press(KeyCode.Tab);
 			yield return null;
 			Click(m_Window.Q<Label>(className: "chirp-suggestions__all"));
 			yield return null;
 			Assert.IsTrue(m_Picker.IsOpen);
 			m_Picker.Pick(10);
 			yield return null;
-			Assert.AreEqual("chirp-tests.give \"Chirp Target 10\" ", field.value, "a value is still to be typed");
+			Assert.AreEqual("/chirp-tests.give \"Chirp Target 10\" ", field.value, "a value is still to be typed");
 			Assert.AreEqual(field.value.Length, field.textSelection.cursorIndex);
 			Assert.AreEqual(field.value.Length, field.textSelection.selectIndex);
 		}
