@@ -15,21 +15,32 @@ namespace WhiteSparrow.Shared.Logging.Console
 		/// <summary>The most lines Up can bring back.</summary>
 		public const int c_HistoryLength = 32;
 
+		/// <summary>The most suggestions on screen at a time.</summary>
+		public const int c_Rows = 8;
+
 		private const string c_MarkedClass = "chirp-suggestion--marked";
 		private const int c_MaxLength = 1024;
 		private const char c_KeypadEnter = '\u0003';
 
 		private readonly TextField m_Field;
+		private readonly VisualElement m_Popup;
 		private readonly VisualElement m_List;
-		private readonly Label m_Header;
+		private readonly VisualElement m_Tip;
+		private readonly Label m_TipStart;
+		private readonly Label m_TipCurrent;
+		private readonly Label m_TipEnd;
+		private readonly Label m_TipHint;
 		private readonly Label m_All;
 		private readonly ObjectPicker m_Picker;
-		private readonly Row[] m_Rows = new Row[CommandSuggestions.c_Max];
+		private readonly Row[] m_Rows = new Row[c_Rows];
 		private readonly CommandSuggestions m_Suggestions = new CommandSuggestions();
 		private readonly List<string> m_History = new List<string>();
 		private string m_Draft = "";
 		private int m_HistoryAt;
 		private int m_Marked;
+
+		// The suggestion in the first row.
+		private int m_First;
 
 		// Whether the arrows chose the marked one, which Enter then takes.
 		private bool m_Moved;
@@ -47,21 +58,25 @@ namespace WhiteSparrow.Shared.Logging.Console
 
 			m_Field = new TextField { name = "chirp-console-command", maxLength = c_MaxLength };
 			m_Field.AddToClassList("chirp-command-line__field");
-			m_Field.textEdition.placeholder = "Command";
+			m_Field.textEdition.placeholder = "Type / for commands";
 			m_Field.textSelection.selectAllOnFocus = false;
 			m_Field.textSelection.selectAllOnMouseUp = false;
 			m_Field.RegisterValueChangedCallback(evt => OnTyped(evt.newValue));
 			m_Field.RegisterCallback<FocusOutEvent>(OnFocusOut);
 			Add(m_Field);
 
+			m_Popup = new VisualElement { name = "chirp-console-popup", pickingMode = PickingMode.Ignore };
+			m_Popup.AddToClassList("chirp-command-line__popup");
+			m_Popup.style.display = DisplayStyle.None;
+			Add(m_Popup);
+
 			m_List = new VisualElement { name = "chirp-console-suggestions" };
 			m_List.AddToClassList("chirp-suggestions");
-			m_List.style.display = DisplayStyle.None;
 			// A press on the list leaves the focus, and so the list, where it is.
 			m_List.RegisterCallback<PointerDownEvent>(Swallow);
-			Add(m_List);
+			m_List.RegisterCallback<WheelEvent>(OnWheel);
+			m_Popup.Add(m_List);
 
-			m_Header = AddLabel(m_List, "chirp-suggestions__header");
 			for (int i = 0; i < m_Rows.Length; i++)
 			{
 				int index = i;
@@ -70,14 +85,14 @@ namespace WhiteSparrow.Shared.Logging.Console
 					.RegisterCallback<PointerDownEvent>(evt =>
 					{
 						if (evt.button == 0)
-							Choose(index);
+							Choose(m_First + index);
 						Swallow(evt);
 					});
 				m_List.Add(m_Rows[i]);
 			}
 
 			m_All = AddLabel(m_List, "chirp-suggestions__all");
-			m_All.text = "All objects…  (F1)";
+			m_All.text = "Object picker…  (F1)";
 			m_All.pickingMode = PickingMode.Position;
 			m_All.RegisterCallback<PointerDownEvent>(evt =>
 			{
@@ -85,6 +100,15 @@ namespace WhiteSparrow.Shared.Logging.Console
 					OpenPicker();
 				Swallow(evt);
 			});
+
+			m_Tip = new VisualElement { name = "chirp-console-tip" };
+			m_Tip.AddToClassList("chirp-tip");
+			m_Tip.RegisterCallback<PointerDownEvent>(Swallow);
+			m_Popup.Add(m_Tip);
+			m_TipStart = AddLabel(m_Tip, "chirp-tip__text");
+			m_TipCurrent = AddLabel(m_Tip, "chirp-tip__current");
+			m_TipEnd = AddLabel(m_Tip, "chirp-tip__text");
+			m_TipHint = AddLabel(m_Tip, "chirp-tip__hint");
 
 			// Before the field sees them: it would move the focus on Tab and leave it on Enter.
 			RegisterCallback<KeyDownEvent>(OnKeyDown, TrickleDown.TrickleDown);
@@ -106,9 +130,10 @@ namespace WhiteSparrow.Shared.Logging.Console
 			}
 		}
 
-		public bool ShowsSuggestions => m_List.style.display == DisplayStyle.Flex;
+		/// <summary>Whether the list or the tip is over the field.</summary>
+		public bool ShowsSuggestions => m_Popup.style.display == DisplayStyle.Flex;
 
-		/// <summary>The listed suggestions' texts, as shown. For tests.</summary>
+		/// <summary>The texts of all suggestions, those past the rows on screen included. For tests.</summary>
 		internal IEnumerable<string> ShownSuggestions
 		{
 			get
@@ -118,8 +143,11 @@ namespace WhiteSparrow.Shared.Logging.Console
 			}
 		}
 
-		/// <summary>The signature over the suggestions, or null. For tests.</summary>
+		/// <summary>The signature in the tip, or null. For tests.</summary>
 		internal string ShownHeader => ShowsSuggestions ? m_Suggestions.Header : null;
+
+		/// <summary>What the tip says Tab does or the search found, or null. For tests.</summary>
+		internal string ShownHint => ShowsSuggestions && m_TipHint.style.display == DisplayStyle.Flex ? m_TipHint.text : null;
 
 		/// <summary>The marked suggestion. For tests.</summary>
 		internal int Marked => m_Marked;
@@ -147,7 +175,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 			if (!ShowsSuggestions)
 				return false;
 
-			m_List.style.display = DisplayStyle.None;
+			m_Popup.style.display = DisplayStyle.None;
 			m_Suggestions.Clear();
 			return true;
 		}
@@ -161,28 +189,104 @@ namespace WhiteSparrow.Shared.Logging.Console
 		private void ShowSuggestions(string text)
 		{
 			m_Suggestions.Update(text);
+			Refresh();
+		}
+
+		// Shows what there is for the line, from the start.
+		private void Refresh()
+		{
 			m_Marked = 0;
+			m_First = 0;
 			m_Moved = false;
 
+			bool lists = m_Suggestions.Items.Count > 0 || m_Suggestions.IsSearching;
+			Show(m_Popup, lists || m_Suggestions.Header != null);
+			Show(m_List, lists);
+			Show(m_All, m_Suggestions.IsSearching);
+			ShowRows();
+			ShowTip();
+		}
+
+		private void ShowRows()
+		{
 			IReadOnlyList<CommandSuggestion> items = m_Suggestions.Items;
-			bool open = items.Count > 0 || m_Suggestions.Header != null;
-			m_List.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
-			m_Header.text = m_Suggestions.Header ?? "";
-			m_Header.style.display = m_Suggestions.Header != null ? DisplayStyle.Flex : DisplayStyle.None;
-			m_All.style.display = m_Suggestions.ObjectParameter != null ? DisplayStyle.Flex : DisplayStyle.None;
 			for (int i = 0; i < m_Rows.Length; i++)
 			{
-				m_Rows[i].Show(i < items.Count ? items[i] : default, i < items.Count);
-				m_Rows[i].EnableInClassList(c_MarkedClass, i == m_Marked);
+				int index = m_First + i;
+				m_Rows[i].Show(index < items.Count ? items[index] : default, index < items.Count);
+				m_Rows[i].EnableInClassList(c_MarkedClass, index == m_Marked);
 			}
 		}
 
+		// The command's parameters, with the one that is typed standing out, and what can be filled in for it.
+		private void ShowTip()
+		{
+			SetLabel(m_TipStart, m_Suggestions.HeaderStart);
+			SetLabel(m_TipCurrent, m_Suggestions.HeaderCurrent);
+			SetLabel(m_TipEnd, m_Suggestions.HeaderEnd);
+			SetLabel(m_TipHint, Hint());
+		}
+
+		private string Hint()
+		{
+			IReadOnlyList<CommandSuggestion> items = m_Suggestions.Items;
+			if (items.Count > 0)
+				return $"Tab: take {items[m_Marked].Text} ({m_Marked + 1}/{items.Count})";
+			if (m_Suggestions.ObjectParameter == null)
+				return null;
+
+			string type = m_Suggestions.ObjectParameter.TypeName;
+			string typed = m_Suggestions.Typed;
+			if (m_Suggestions.IsSearching)
+				return typed.Length == 0 ? $"No {type} in the loaded scenes" : $"No {type} matches '{typed}'";
+			return typed.Length == 0 ? $"Tab: search the scene for {type}" : $"Tab: search the scene for {type} matching '{typed}'";
+		}
+
+		private static void SetLabel(Label label, string text)
+		{
+			label.text = text ?? "";
+			Show(label, !string.IsNullOrEmpty(text));
+		}
+
+		private static void Show(VisualElement element, bool shown) => element.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+
 		private void Mark(int index)
 		{
-			m_Rows[m_Marked].RemoveFromClassList(c_MarkedClass);
 			m_Marked = Mathf.Clamp(index, 0, m_Suggestions.Items.Count - 1);
-			m_Rows[m_Marked].AddToClassList(c_MarkedClass);
+			m_First = Mathf.Clamp(m_First, m_Marked - m_Rows.Length + 1, m_Marked);
 			m_Moved = true;
+			ShowRows();
+			ShowTip();
+		}
+
+		// Moves the rows and leaves the mark.
+		private void OnWheel(WheelEvent evt)
+		{
+			int last = Mathf.Max(0, m_Suggestions.Items.Count - m_Rows.Length);
+			m_First = Mathf.Clamp(m_First + Math.Sign(evt.delta.y), 0, last);
+			ShowRows();
+			evt.StopPropagation();
+		}
+
+		// Tab: takes the marked one, or looks through the scene when an object is expected and that was not done yet.
+		private void Complete()
+		{
+			if (HasItems)
+			{
+				Text = m_Suggestions.Items[m_Marked].Line;
+				return;
+			}
+
+			// Closed with Escape, or a line out of the history.
+			if (!ShowsSuggestions)
+				ShowSuggestions(m_Field.value);
+			Search();
+		}
+
+		private void Search()
+		{
+			if (m_Suggestions.Search())
+				Refresh();
 		}
 
 		private bool HasItems => ShowsSuggestions && m_Suggestions.Items.Count > 0;
@@ -229,7 +333,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 
 		private void Enter()
 		{
-			if (HasItems && (m_Moved || (m_Suggestions.AsksForTarget && !m_Suggestions.NamesTarget)))
+			if (HasItems && (m_Moved || (m_Suggestions.IsSearching && !m_Suggestions.NamesTarget)))
 				Choose(m_Marked);
 			else
 				Run(m_Field.value, m_Field.value, null);
@@ -253,9 +357,12 @@ namespace WhiteSparrow.Shared.Logging.Console
 			ChirpConsole.Write(LogLevel.Log, "> " + typed);
 			CommandResult result = CommandRunner.Run(line, target);
 			ChirpConsole.Report(result);
-			// The line with a space after it lists the fitting objects.
+			// The line with a space after it expects the object, and what fits is listed without a Tab.
 			if (result.Status == CommandStatus.NeedsTarget)
-				Text = typed + " ";
+			{
+				Text = (CommandRunner.HasSlash(typed) ? typed : CommandRunner.c_Slash + typed) + " ";
+				Search();
+			}
 
 			Submitted?.Invoke();
 		}
@@ -300,8 +407,8 @@ namespace WhiteSparrow.Shared.Logging.Console
 						Recall(step);
 					break;
 				case KeyCode.Tab:
-					if (HasItems && !evt.shiftKey)
-						Text = m_Suggestions.Items[m_Marked].Line;
+					if (!evt.shiftKey)
+						Complete();
 					break;
 				case KeyCode.F1:
 					OpenPicker();

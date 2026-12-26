@@ -389,22 +389,57 @@
 	-unity-text-align: middle-left;
 }
 
-/* The suggestions, over the log. */
-.chirp-suggestions {
+/* Over the log: the suggestions, and under them the tip, which is as wide as its text. */
+.chirp-command-line__popup {
 	position: absolute;
 	left: 14px;
 	right: 4px;
 	bottom: 100%;
+	align-items: flex-start;
+}
+
+.chirp-suggestions {
+	align-self: stretch;
 	padding: 2px 0 2px 0;
 	background-color: rgb(34, 38, 45);
 	border-width: 1px;
 	border-color: rgb(96, 104, 118);
 }
 
-.chirp-console .chirp-suggestions__header {
-	height: 16px;
-	padding-left: 4px;
+.chirp-tip {
+	flex-direction: row;
+	max-width: 100%;
+	height: 20px;
+	margin: 2px 0 2px 0;
+	padding: 0 6px 0 6px;
+	background-color: rgb(44, 50, 60);
+	border-width: 1px;
+	border-color: rgb(96, 104, 118);
+	border-radius: 3px;
+}
+
+.chirp-tip Label {
+	flex-shrink: 1;
+	margin-right: 4px;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	-unity-text-align: middle-left;
+}
+
+.chirp-console .chirp-tip__text {
+	color: rgb(168, 174, 184);
+}
+
+.chirp-console .chirp-tip__current {
+	flex-shrink: 0;
 	color: rgb(124, 196, 245);
+}
+
+.chirp-console .chirp-tip__hint {
+	margin-left: 4px;
+	margin-right: 0;
+	color: rgb(240, 242, 245);
 }
 
 .chirp-suggestion {

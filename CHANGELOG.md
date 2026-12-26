@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0
+
+### Changed
+
+- Commands are typed with a slash: `/` lists every command and option, and suggestions come only after one. A line without it still runs. Lines the
+  console writes, and `/help`, show names with the slash.
+- The suggestions hold everything that fits, eight on screen at a time, instead of the first eight.
+- The scene is looked through for objects when Tab is pressed, with what is typed as the filter, and no longer on every key.
+
+### Added
+
+- A tip over the command line with the command's parameters, the one being typed standing out, and what Tab fills in.
+
 ## 0.1.0
 
 ### Added

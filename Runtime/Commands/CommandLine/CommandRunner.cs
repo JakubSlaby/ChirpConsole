@@ -48,18 +48,28 @@ namespace WhiteSparrow.Shared.Logging.Console
 	/// <summary>Runs commands and reads and sets options, from a typed line or from values. Writes nothing itself. Main thread only.</summary>
 	internal static class CommandRunner
 	{
-		/// <summary>Runs a line: <c>name argument argument</c>.</summary>
-		/// <param name="line">The line. Case is ignored in the name.</param>
+		/// <summary>What a typed command starts with.</summary>
+		public const string c_Slash = "/";
+
+		/// <summary>Whether the first part of a line starts with the slash.</summary>
+		public static bool HasSlash(string name) => name.StartsWith(c_Slash, StringComparison.Ordinal);
+
+		/// <summary>The first part of a line, or a name given to a command, without the slash it may start with.</summary>
+		public static string WithoutSlash(string name) => HasSlash(name) ? name.Substring(c_Slash.Length) : name;
+
+		/// <summary>Runs a line: <c>/name argument argument</c>.</summary>
+		/// <param name="line">The line. Case is ignored in the name, and the slash can be left out.</param>
 		/// <param name="target">A picked scene object, for the first object parameter the line has no argument for; or null.</param>
 		public static CommandResult Run(string line, Object target = null)
 		{
 			var tokens = new List<CommandToken>();
 			if (!CommandTokenizer.Split(line, tokens))
 				return Failed("A quote is not closed.");
-			if (tokens.Count == 0)
+			string name = tokens.Count == 0 ? "" : WithoutSlash(tokens[0].Text);
+			if (name.Length == 0)
 				return Failed("There is nothing to run.");
-			if (!ConsoleRegistry.TryGet(tokens[0].Text, out ConsoleEntry entry))
-				return Failed(DescribeUnknown(tokens[0].Text));
+			if (!ConsoleRegistry.TryGet(name, out ConsoleEntry entry))
+				return Failed(DescribeUnknown(name));
 
 			var arguments = new string[tokens.Count - 1];
 			for (int i = 0; i < arguments.Length; i++)
@@ -144,7 +154,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 			while (!entry.IsOption && count > 0 && count <= entry.Parameters.Count && entry.Parameters[count - 1].IsOptional && arguments[count - 1].Equals(entry.Parameters[count - 1].Default))
 				count--;
 
-			var line = new StringBuilder(entry.TypedName);
+			var line = new StringBuilder(c_Slash + entry.TypedName);
 			for (int i = 0; i < count; i++)
 			{
 				ConsoleParameter parameter = entry.IsOption ? entry.Value : entry.Parameters[i];

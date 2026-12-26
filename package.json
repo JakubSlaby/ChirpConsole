@@ -1,6 +1,6 @@
 {
 	"name": "com.jakubslaby.chirp.console",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"displayName": "Chirp Console",
 	"description": "An in-game console for Chirp logging.",
 	"unity": "6000.7",

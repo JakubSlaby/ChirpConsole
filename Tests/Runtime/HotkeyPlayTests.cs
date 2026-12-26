@@ -61,7 +61,7 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 
 			yield return m_Keyboard.Press(Key.F7);
 			Assert.AreEqual(1, m_Options.Fired);
-			CollectionAssert.Contains(OptionsTabPlayTests.Lines(), "> chirp-keys.fire");
+			CollectionAssert.Contains(OptionsTabPlayTests.Lines(), "> /chirp-keys.fire");
 			CollectionAssert.Contains(OptionsTabPlayTests.Lines(), "  Flag = true");
 		}
 

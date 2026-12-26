@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Text;
 using Object = UnityEngine.Object;
 
 namespace WhiteSparrow.Shared.Logging.Console
@@ -34,30 +33,42 @@ namespace WhiteSparrow.Shared.Logging.Console
 	}
 
 	/// <summary>
-	/// What could come next in a line: names while the name is typed, and then the command's signature with the values of the argument at the end.
+	/// What could come next in a line that starts with a slash: names while the name is typed, and then the command's signature with the values of the
+	/// argument at the end. The scene is looked through only when <see cref="Search"/> asks for it.
 	/// </summary>
 	internal sealed class CommandSuggestions
 	{
-		/// <summary>The most suggestions at a time.</summary>
-		public const int c_Max = 8;
-
 		private const int c_Ranks = 3;
 
 		private readonly List<CommandSuggestion> m_Items = new List<CommandSuggestion>();
 		private readonly List<CommandToken> m_Tokens = new List<CommandToken>();
 		private readonly List<ConsoleEntry> m_Entries = new List<ConsoleEntry>();
+
+		// What the search found, for as long as the same argument is typed.
 		private readonly List<SceneObject> m_Objects = new List<SceneObject>();
 
-		/// <summary>At most <see cref="c_Max"/>, the best first.</summary>
+		/// <summary>Everything that fits, the best first.</summary>
 		public IReadOnlyList<CommandSuggestion> Items => m_Items;
 
 		/// <summary>The command whose arguments are typed, with its parameters; null while the name is.</summary>
-		public string Header { get; private set; }
+		public string Header => HeaderStart == null ? null : Join(Join(HeaderStart, HeaderCurrent), HeaderEnd);
+
+		/// <summary>The part of <see cref="Header"/> before the parameter that is typed: all of it when there is none.</summary>
+		public string HeaderStart { get; private set; }
+
+		/// <summary>The parameter that is typed, as in <see cref="Header"/>; empty when there is none.</summary>
+		public string HeaderCurrent { get; private set; } = "";
+
+		/// <summary>The part of <see cref="Header"/> after the parameter that is typed.</summary>
+		public string HeaderEnd { get; private set; } = "";
+
+		/// <summary>Whether the items are the scene objects that <see cref="Search"/> found, narrowed by what is typed.</summary>
+		public bool IsSearching { get; private set; }
 
 		/// <summary>Whether the items are scene objects for a parameter that cannot be left out.</summary>
-		public bool AsksForTarget { get; private set; }
+		public bool AsksForTarget => IsSearching && !ObjectParameter.IsOptional && m_Items.Count > 0;
 
-		/// <summary>Whether what is typed of that parameter names an object as it is.</summary>
+		/// <summary>Whether what is typed of that parameter names a found object as it is.</summary>
 		public bool NamesTarget { get; private set; }
 
 		/// <summary>Whether a picked object leaves nothing that still has to be typed, apart from other objects.</summary>
@@ -66,40 +77,80 @@ namespace WhiteSparrow.Shared.Logging.Console
 		/// <summary>The scene object parameter at the end of the line, or null.</summary>
 		public ConsoleParameter ObjectParameter { get; private set; }
 
-		/// <summary>The line up to what is typed of <see cref="ObjectParameter"/>.</summary>
+		/// <summary>The line up to what is typed of the argument at its end.</summary>
 		public string Before { get; private set; }
 
+		/// <summary>What is typed of the argument at the end of the line, without its quotes.</summary>
+		public string Typed { get; private set; } = "";
+
+		/// <summary>Forgets the line, and with it the objects of the scene.</summary>
 		public void Clear()
+		{
+			ClearLine();
+			IsSearching = false;
+			m_Objects.Clear();
+		}
+
+		private void ClearLine()
 		{
 			m_Items.Clear();
 			ObjectParameter = null;
 			Before = null;
-			Header = null;
-			AsksForTarget = false;
+			Typed = "";
+			HeaderStart = null;
+			HeaderCurrent = "";
+			HeaderEnd = "";
 			NamesTarget = false;
 			PickRuns = false;
 		}
 
-		/// <summary>Finds the suggestions for a line, with the caret at its end.</summary>
+		/// <summary>
+		/// Finds the suggestions for a line, with the caret at its end. A search goes on, over the objects it found, while its argument is typed.
+		/// </summary>
 		public void Update(string line)
 		{
-			Clear();
+			ConsoleParameter searched = IsSearching ? ObjectParameter : null;
+			string searchedBefore = Before;
+			ClearLine();
+			Read(line);
+
+			IsSearching = searched != null && searched == ObjectParameter && searchedBefore == Before;
+			if (IsSearching)
+				AddObjects();
+			else
+				m_Objects.Clear();
+		}
+
+		/// <summary>Looks through the loaded scenes for objects that fit <see cref="ObjectParameter"/> and what is typed of it. False when there is none.</summary>
+		public bool Search()
+		{
+			if (ObjectParameter == null)
+				return false;
+
+			SceneObjects.Find(ObjectParameter.Type, m_Objects);
+			IsSearching = true;
+			AddObjects();
+			return true;
+		}
+
+		private void Read(string line)
+		{
 			CommandTokenizer.Split(line, m_Tokens);
-			if (m_Tokens.Count == 0)
+			if (m_Tokens.Count == 0 || !CommandRunner.HasSlash(m_Tokens[0].Text))
 				return;
 
+			string name = CommandRunner.WithoutSlash(m_Tokens[0].Text);
 			// A space at the end that no quote holds starts the next argument.
 			bool starts = char.IsWhiteSpace(line[line.Length - 1]) && !m_Tokens[m_Tokens.Count - 1].IsUnclosed;
 			if (m_Tokens.Count == 1 && !starts)
 			{
-				AddNames(m_Tokens[0].Text);
+				AddNames(name);
 				return;
 			}
 
-			if (!ConsoleRegistry.TryGet(m_Tokens[0].Text, out ConsoleEntry entry))
+			if (!ConsoleRegistry.TryGet(name, out ConsoleEntry entry))
 				return;
 
-			Header = entry.TypedName + " " + Signature(entry);
 			int argument = starts ? m_Tokens.Count - 1 : m_Tokens.Count - 2;
 			ConsoleParameter parameter = entry.IsOption
 				? argument == 0 && entry.CanSet
@@ -108,23 +159,52 @@ namespace WhiteSparrow.Shared.Logging.Console
 				: argument < entry.Parameters.Count
 					? entry.Parameters[argument]
 					: null;
+			SetHeader(entry, parameter == null ? -1 : argument);
 			if (parameter == null)
 				return;
 
-			string typed = starts ? "" : m_Tokens[m_Tokens.Count - 1].Text;
-			string before = starts ? line : line.Substring(0, m_Tokens[m_Tokens.Count - 1].Start);
-			AddValues(parameter, typed, before);
-
+			Typed = starts ? "" : m_Tokens[m_Tokens.Count - 1].Text;
+			Before = starts ? line : line.Substring(0, m_Tokens[m_Tokens.Count - 1].Start);
 			if (parameter.Kind != ConsoleValueKind.Object)
+			{
+				AddValues(parameter);
 				return;
+			}
 
 			ObjectParameter = parameter;
-			Before = before;
 			PickRuns = true;
 			for (int i = argument + 1; i < entry.Parameters.Count; i++)
 				PickRuns &= entry.Parameters[i].IsOptional || entry.Parameters[i].Kind == ConsoleValueKind.Object;
-			AsksForTarget = !parameter.IsOptional && m_Items.Count > 0;
 		}
+
+		private void SetHeader(ConsoleEntry entry, int current)
+		{
+			HeaderStart = CommandRunner.c_Slash + entry.TypedName;
+			if (entry.IsOption)
+			{
+				if (current < 0)
+					HeaderStart = Join(HeaderStart, Signature(entry));
+				else
+					HeaderCurrent = Signature(entry);
+				return;
+			}
+
+			for (int i = 0; i < entry.Parameters.Count; i++)
+			{
+				string text = Signature(entry.Parameters[i]);
+				if (i == current)
+					HeaderCurrent = text;
+				else if (current < 0 || i < current)
+					HeaderStart = Join(HeaderStart, text);
+				else
+					HeaderEnd = Join(HeaderEnd, text);
+			}
+		}
+
+		private static string Join(string left, string right) =>
+			left.Length == 0 ? right
+			: right.Length == 0 ? left
+			: left + " " + right;
 
 		/// <summary>An entry's parameters as shown: <c>&lt;target: Grunt&gt; &lt;amount: float = 10&gt;</c>.</summary>
 		public static string Signature(ConsoleEntry entry)
@@ -132,19 +212,14 @@ namespace WhiteSparrow.Shared.Logging.Console
 			if (entry.IsOption)
 				return entry.CanSet ? $"<value: {entry.Value.TypeName}>" : "(read only)";
 
-			var text = new StringBuilder();
+			string text = "";
 			foreach (ConsoleParameter parameter in entry.Parameters)
-			{
-				if (text.Length > 0)
-					text.Append(' ');
-				text.Append('<').Append(parameter.Name).Append(": ").Append(parameter.TypeName);
-				if (parameter.IsOptional)
-					text.Append(" = ").Append(DefaultText(parameter));
-				text.Append('>');
-			}
-
-			return text.ToString();
+				text = Join(text, Signature(parameter));
+			return text;
 		}
+
+		private static string Signature(ConsoleParameter parameter) =>
+			parameter.IsOptional ? $"<{parameter.Name}: {parameter.TypeName} = {DefaultText(parameter)}>" : $"<{parameter.Name}: {parameter.TypeName}>";
 
 		private static string DefaultText(ConsoleParameter parameter)
 		{
@@ -162,10 +237,11 @@ namespace WhiteSparrow.Shared.Logging.Console
 			{
 				foreach (ConsoleEntry entry in m_Entries)
 				{
-					if (m_Items.Count == c_Max)
-						return;
-					if (Rank(entry.TypedName, typed) == rank)
-						m_Items.Add(new CommandSuggestion(entry.TypedName, Signature(entry), entry.Description, entry.TypedName + " "));
+					if (Rank(entry.TypedName, typed) != rank)
+						continue;
+
+					string name = CommandRunner.c_Slash + entry.TypedName;
+					m_Items.Add(new CommandSuggestion(name, Signature(entry), entry.Description, name + " "));
 				}
 			}
 		}
@@ -186,49 +262,53 @@ namespace WhiteSparrow.Shared.Logging.Console
 			return 2;
 		}
 
-		private void AddValues(ConsoleParameter parameter, string typed, string before)
+		private void AddValues(ConsoleParameter parameter)
 		{
-			if (parameter.Kind == ConsoleValueKind.Object)
-			{
-				SceneObjects.Match(parameter.Type, typed, m_Objects);
-				NamesTarget = typed.Length > 0 && m_Objects.Count > 0;
-				SceneObjects.Find(parameter.Type, m_Objects);
-			}
-
 			for (int rank = 0; rank < c_Ranks; rank++)
 			{
 				switch (parameter.Kind)
 				{
 					case ConsoleValueKind.Enum:
 						foreach (string name in parameter.EnumNames)
-							Add(rank, Rank(name, typed), name, before);
+							Add(rank, Rank(name, Typed), name);
 						break;
 					case ConsoleValueKind.Bool:
-						Add(rank, Rank("true", typed), "true", before);
-						Add(rank, Rank("false", typed), "false", before);
-						break;
-					case ConsoleValueKind.Object:
-						foreach (SceneObject found in m_Objects)
-						{
-							// By the start of the name as well as of the path.
-							int name = Rank(found.Name, typed);
-							int path = Rank(found.Path, typed);
-							int best =
-								name < 0 ? path
-								: path < 0 ? name
-								: Math.Min(name, path);
-							Add(rank, best, found.Path, before, found.Target);
-						}
-
+						Add(rank, Rank("true", Typed), "true");
+						Add(rank, Rank("false", Typed), "false");
 						break;
 				}
 			}
 		}
 
-		private void Add(int wanted, int rank, string text, string before, Object target = null)
+		private void AddObjects()
 		{
-			if (rank == wanted && m_Items.Count < c_Max)
-				m_Items.Add(new CommandSuggestion(text, "", null, before + CommandTokenizer.Quote(text) + " ", target));
+			m_Items.Clear();
+			NamesTarget = false;
+			// Destroyed since the search.
+			m_Objects.RemoveAll(found => found.Target == null);
+			for (int rank = 0; rank < c_Ranks; rank++)
+			{
+				foreach (SceneObject found in m_Objects)
+				{
+					// By the start of the name as well as of the path.
+					int name = Rank(found.Name, Typed);
+					int path = Rank(found.Path, Typed);
+					int best =
+						name < 0 ? path
+						: path < 0 ? name
+						: Math.Min(name, path);
+					Add(rank, best, found.Path, found.Target);
+					NamesTarget |= IsTyped(found.Name) || IsTyped(found.Path);
+				}
+			}
+		}
+
+		private bool IsTyped(string text) => string.Equals(text, Typed, StringComparison.OrdinalIgnoreCase);
+
+		private void Add(int wanted, int rank, string text, Object target = null)
+		{
+			if (rank == wanted)
+				m_Items.Add(new CommandSuggestion(text, "", null, Before + CommandTokenizer.Quote(text) + " ", target));
 		}
 	}
 }
