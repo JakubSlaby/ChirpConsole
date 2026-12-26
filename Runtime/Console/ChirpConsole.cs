@@ -64,6 +64,25 @@ namespace WhiteSparrow.Shared.Logging.Console
 		[NoAutoStaticsCleanup]
 		public static event Action<bool> OpenChanged;
 
+		/// <summary>
+		/// Whether this build has the console: in the Editor, in a development build, and in a build with the <c>CHIRP_CONSOLE</c> define. Where it is false,
+		/// <see cref="Install"/>, <see cref="Open"/> and <see cref="Toggle"/> do nothing, so a game can hide its own button.
+		/// </summary>
+		public static bool IsAvailable
+		{
+			get
+			{
+				// The same symbols as in the generated tables. UAC0009: DEVELOPMENT_BUILD is on its way out, but is the only one that means a development build.
+#pragma warning disable UAC0009
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || CHIRP_CONSOLE
+				return true;
+#else
+				return false;
+#endif
+#pragma warning restore UAC0009
+			}
+		}
+
 		/// <summary>Whether <see cref="Install"/> has run. Until then the console cannot open.</summary>
 		public static bool IsInstalled => s_Store != null;
 
@@ -129,6 +148,9 @@ namespace WhiteSparrow.Shared.Logging.Console
 		/// <param name="settings">Null for the defaults.</param>
 		public static void Install(ChirpConsoleSettings settings = null)
 		{
+			// The same symbols as in IsAvailable.
+#pragma warning disable UAC0009
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || CHIRP_CONSOLE
 			if (s_Store != null)
 				return;
 
@@ -148,11 +170,16 @@ namespace WhiteSparrow.Shared.Logging.Console
 				MarkLaunch();
 				SyncOverlay();
 			}
+#endif
+#pragma warning restore UAC0009
 		}
 
 		/// <summary>Shows the console. Does nothing outside Play mode or before <see cref="Install"/>.</summary>
 		public static void Open()
 		{
+			// The same symbols as in IsAvailable.
+#pragma warning disable UAC0009
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || CHIRP_CONSOLE
 			if (s_IsOpen || s_Store == null || !s_InSession)
 				return;
 
@@ -163,6 +190,8 @@ namespace WhiteSparrow.Shared.Logging.Console
 			s_IsOpen = true;
 			SyncHost();
 			OpenChanged?.Invoke(true);
+#endif
+#pragma warning restore UAC0009
 		}
 
 		/// <summary>Hides the console. It keeps its place in the log and its selected line for the next time.</summary>
@@ -208,10 +237,15 @@ namespace WhiteSparrow.Shared.Logging.Console
 		/// <summary>Opens the console, or closes it when it is open.</summary>
 		public static void Toggle()
 		{
+			// The same symbols as in IsAvailable.
+#pragma warning disable UAC0009
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || CHIRP_CONSOLE
 			if (s_IsOpen)
 				Close();
 			else
 				Open();
+#endif
+#pragma warning restore UAC0009
 		}
 
 		/// <summary>

@@ -4,7 +4,7 @@
 
 ### Added
 
-- The package itself: `com.jakubslaby.chirp.console`, for Unity 6000.7 and Chirp 0.13.0 or later.
+- The package itself: `com.jakubslaby.chirp.console`, for Unity 6000.7 and Chirp 0.13.0, the one version it has been tried with.
 - A log store of fixed size that keeps every line Chirp submits, from any thread, with no allocation per line. A line equal to the one before it
   is counted instead of stored again.
 - A Chirp output that writes into that store.
@@ -17,6 +17,7 @@
   `WhiteSparrow.Logging.Console.Commands`; `[ConsoleOptions]` for the instance members of an object registered with `ConsoleRegistry.Register`; `[ConsoleRange]` for limits.
   A mistake is a compile error on the member's line (`CHC001` to `CHC008`).
 - Entries are left out of release builds unless marked `Release = true`, and then need the `CHIRP_CONSOLE` define.
+- Entries in a package's assembly that nothing refers to are kept in a player with managed stripping, in the builds that have them.
 - A command line under the log: typed names with arguments, errors that say what a parameter takes, suggestions for names, enums, `bool`s and scene
   objects, a history of 32 lines, and a list of fitting objects for a command that needs one. `help`, `help <name>` and `clear` are built in.
 - Tabs in the window: *Logs* and *Options*. The options tab shows every entry as a row with controls, in groups, with a search.
@@ -30,3 +31,6 @@
 - A *Performance* tab (FPS, frame time, average and 1% and 0.1% lows, memory, GC, draw calls, CPU and GPU time, graphs, log figures) and an
   overlay with the frame figures and graph over the game, set by `Console/Performance Overlay` and `Console/Overlay Corner`, stored between sessions.
   Nothing is measured while both are off.
+- `ChirpConsole.IsAvailable`. In a release build without the `CHIRP_CONSOLE` define, `Install`, `Open` and `Toggle` do nothing and nothing listens to
+  the keyboard.
+- A *Playground* sample, and the documentation in `Documentation~`.
