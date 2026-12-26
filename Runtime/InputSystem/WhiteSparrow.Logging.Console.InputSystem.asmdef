@@ -1,0 +1,25 @@
+{
+	"name": "WhiteSparrow.Logging.Console.InputSystem",
+	"rootNamespace": "WhiteSparrow.Shared.Logging.Console",
+	"references": [
+		"WhiteSparrow.Logging.Console",
+		"Unity.InputSystem"
+	],
+	"includePlatforms": [],
+	"excludePlatforms": [],
+	"allowUnsafeCode": false,
+	"overrideReferences": false,
+	"precompiledReferences": [],
+	"autoReferenced": true,
+	"defineConstraints": [
+		"CHIRP_CONSOLE_INPUT_SYSTEM"
+	],
+	"versionDefines": [
+		{
+			"name": "com.unity.inputsystem",
+			"expression": "1.0.0",
+			"define": "CHIRP_CONSOLE_INPUT_SYSTEM"
+		}
+	],
+	"noEngineReferences": false
+}
