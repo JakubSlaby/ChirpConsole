@@ -3,7 +3,7 @@
 An in-game console for [Chirp](https://github.com/JakubSlaby/Chirp). Press the backquote key in Play mode and the log opens over the game: one tight line
 per log, and the full text of the selected one below. A toolbar narrows the log by level, channel and text, and a command line under the log runs the
 game's own commands. An *Options* tab shows the same commands and options as controls, an option or command can have a hotkey, and an option can keep its
-value between sessions.
+value between sessions. A *Performance* tab and a small overlay over the game show frame rate, memory and rendering figures.
 
 ## Installing
 
@@ -36,7 +36,7 @@ or the panel's sorting order (1000).
 
 Each Play session starts with an empty log. The console blocks the game's input only through a [host](#the-host).
 
-The window has two tabs, *Logs* (the log and the command line) and [*Options*](#the-options-tab). It opens on the tab it was closed on. The gear on
+The window has three tabs, *Logs* (the log and the command line), [*Options*](#the-options-tab) and [*Performance*](#performance). It opens on the tab it was closed on. The gear on
 the title bar opens the console's own [settings](#the-consoles-settings).
 
 ## The log
@@ -49,7 +49,7 @@ tags and Chirp's markdown marks are taken out. A row shows at most 512 bytes.
 - **Selecting** a line shows all of it below: the full time, the message with its formatting, and the stack trace. *Copy* puts it on the clipboard as plain
   text. Chirp records a stack trace from `Assert` up, so other lines have none.
 - **Size:** the panel scales with the screen's density, from 1 at 96 dpi to 3, and less where the screen would hold fewer than 360 units of height.
-  [`Console/Scale`](#the-consoles-settings) sets it instead.
+  [`Console/Scale`](#the-consoles-settings) sets it instead, within the same 360 units.
 
 Chirp 0.13 passes on an exception's message but not its type, so that is what a row shows.
 
@@ -160,6 +160,42 @@ but not while a text field of the console has the keys. It needs the Input Syste
 | Written as | Modifiers `Ctrl`, `Shift`, `Alt`, `Cmd`, then one key, joined by `+`. The key is a name of the Input System's `Key` (`F9`, `H`, `Space`), a digit, or `` ` ``, `Esc`, `Return`, `Del`, `Up`, `Down`, `Left`, `Right`. |
 | Modifiers | Exactly the ones named: `Ctrl+F9` does not fire on `Ctrl+Shift+F9`. `Cmd` is not `Ctrl`. |
 | Refused, with a warning | A text that cannot be read, the key that opens the console (with any modifiers), and a hotkey that another entry already has: the first keeps it. |
+
+## Performance
+
+The *Performance* tab shows the figures with a graph of frame times and one of managed memory, the number of lines, dropped lines and text in use of
+the log, and the lines at each level. The same frame figures can stay over the game in a small overlay, with the console closed: set
+[`Console/Performance Overlay`](#the-consoles-settings), from the tab, the options tab or the command line
+(`console.performance-overlay figures`). The overlay takes no pointer and no keys, blocks no input, does not count as the console being open, and is
+drawn under the console's window. With the setting stored as on, it is there as soon as the console is installed, without ever being opened.
+
+| Figure | Meaning |
+| --- | --- |
+| FPS, ms | The frames of the last quarter second, divided by their time. |
+| avg | The same over the last 1,024 frames. |
+| 1%, 0.1% | The same over the slowest 1% (and 0.1%) of the last 1,024 frames, and at least one frame. |
+| Memory | *System Used*, *Total Used*, *GC Used* and *GC Reserved* of the profiler. |
+| GC per frame, Main thread | The mean over the last quarter second. In the Editor the Editor's own allocations are in the first. |
+| CPU, GPU | From `FrameTimingManager`, when the player has Frame Timing Stats on (the Editor always does). |
+
+A figure the player does not have shows `n/a`.
+
+Frame times are unscaled, so a paused game is measured too. The figures are written four times a second. Measuring starts with the tab or the overlay,
+with empty graphs, and stops with them: with both off nothing is recorded and nothing runs each frame. The first two frames are left out, as they hold the
+cost of putting the panel on screen. A bar of the frame graph is green from `Console/Green Fps` (60), yellow down to `Console/Red Fps` (30) and red below, on
+whole frames per second. The graph holds up to 512 bars, at most one per unit of width, and its height steps between fixed levels.
+
+Showing it allocates nothing, once UI Toolkit's renderer has settled.
+
+**Cost**, on an Apple M4 in the Editor, over 1,200 frames each at about 500 frames a second, the game's player loop with a mostly empty scene:
+
+| Overlay | Main thread time added per frame |
+| --- | --- |
+| Figures | about 0.03 ms |
+| Figures and graph | about 0.10 ms |
+
+That is the player loop, without the Editor's own submission of the draw calls. In the profiler's *Main Thread* total (1.9 ms a frame) neither could be
+told from the noise of about 0.05 ms. It has not been measured in a player.
 
 ## The log store
 
@@ -326,7 +362,10 @@ In the group `Console`, kept in PlayerPrefs, and in every build that has the con
 | --- | --- | --- |
 | `Console/Time` | `Off`, `Clock` (time of day), `SinceLaunch` (seconds since the game started). Off gives the column to the message. | `Clock` |
 | `Console/Pause Game` | on, off. There while a [host](#the-host) is set. | off |
-| `Console/Scale` | 0 follows the screen; otherwise 1 to 3 in quarter steps. A slider applies it when it is let go. | 0 |
+| `Console/Performance Overlay` | `Off`, `Figures`, `FiguresAndGraph`. | `Off` |
+| `Console/Overlay Corner` | `TopLeft`, `TopRight`, `BottomLeft`, `BottomRight`. | `TopRight` |
+| `Console/Green Fps`, `Console/Red Fps` | The colour thresholds of the [frame graph](#performance), 1 to 240. | 60, 30 |
+| `Console/Scale` | 0 follows the screen; otherwise 1 to 3 in quarter steps. A slider applies it when it is let go. No more is applied than leaves 360 units of height; the setting stays as set. | 0 |
 
 ## Tests
 

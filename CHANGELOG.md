@@ -27,3 +27,6 @@
 - `ChirpConsole.Host` (`IConsoleHost`), which blocks the game's input while the console is open and pauses it when *Pause Game* is on.
 - The console's own settings, `Console/Time`, `Console/Pause Game` and `Console/Scale`, and a gear on the title bar that shows them.
 - Enum values show as words in the options tab's dropdowns.
+- A *Performance* tab (FPS, frame time, average and 1% and 0.1% lows, memory, GC, draw calls, CPU and GPU time, graphs, log figures) and an
+  overlay with the frame figures and graph over the game, set by `Console/Performance Overlay` and `Console/Overlay Corner`, stored between sessions.
+  Nothing is measured while both are off.

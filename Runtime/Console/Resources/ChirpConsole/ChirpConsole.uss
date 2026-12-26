@@ -698,6 +698,11 @@
 	height: 17px;
 }
 
+/* The theme leaves a wide gap before the arrow, which cuts a longer value off. */
+.chirp-console .unity-base-popup-field__text {
+	margin-right: 2px;
+}
+
 .chirp-console .chirp-value__pick {
 	min-width: 36px;
 	max-width: 140px;
@@ -861,4 +866,140 @@
 
 .chirp-option__controls .chirp-option__reset {
 	flex-shrink: 0;
+}
+
+/* The Performance tab. */
+.chirp-performance {
+	flex-grow: 1;
+}
+
+.chirp-performance__scroll {
+	flex-grow: 1;
+	padding: 0 4px 0 4px;
+}
+
+.chirp-performance__row {
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+	flex-shrink: 0;
+	min-height: 16px;
+}
+
+.chirp-performance__frames {
+	height: 48px;
+}
+
+.chirp-performance__memory {
+	height: 28px;
+}
+
+.chirp-graph {
+	flex-shrink: 0;
+	background-color: rgb(10, 12, 15);
+}
+
+.chirp-figure {
+	flex-direction: row;
+	flex-shrink: 0;
+	margin-right: 10px;
+}
+
+.chirp-console .chirp-figure__title,
+.chirp-overlay .chirp-figure__title {
+	margin-right: 4px;
+	color: rgb(150, 156, 166);
+}
+
+.chirp-figure__value {
+	overflow: hidden;
+	white-space: nowrap;
+}
+
+.chirp-performance__controls .chirp-console__button {
+	margin: 1px;
+}
+
+.chirp-performance__controls .chirp-figure__title {
+	margin-left: 4px;
+}
+
+.chirp-performance__controls .chirp-performance__choice--on {
+	background-color: rgb(44, 70, 108);
+}
+
+.chirp-performance__corner {
+	width: 108px;
+	height: 16px;
+	margin: 1px;
+}
+
+.chirp-console .chirp-performance__corner > .unity-base-popup-field__input {
+	margin-left: 0;
+}
+
+.chirp-performance__threshold {
+	width: 32px;
+	height: 16px;
+	margin: 1px;
+}
+
+.chirp-performance__corner > .unity-base-field__input,
+.chirp-performance__threshold > .unity-base-text-field__input {
+	padding: 0 4px 0 4px;
+	color: rgb(240, 242, 245);
+	background-color: rgb(14, 16, 19);
+	border-width: 1px;
+	border-color: rgb(70, 76, 86);
+	border-radius: 2px;
+	-unity-text-align: middle-left;
+}
+
+/* The overlay over the game. It is outside the window, so it sets its own text. */
+.chirp-overlay {
+	position: absolute;
+	width: 200px;
+	padding: 3px 4px 3px 4px;
+	font-size: 11px;
+	color: rgb(230, 233, 238);
+	background-color: rgba(18, 20, 24, 0.82);
+}
+
+.chirp-overlay Label {
+	margin: 0;
+	padding: 0;
+}
+
+.chirp-overlay .chirp-figure {
+	margin-right: 4px;
+}
+
+.chirp-overlay__row {
+	flex-direction: row;
+	height: 14px;
+}
+
+.chirp-overlay .chirp-graph {
+	height: 36px;
+	margin-top: 2px;
+}
+
+.chirp-overlay--top-left {
+	left: 4px;
+	top: 4px;
+}
+
+.chirp-overlay--top-right {
+	right: 4px;
+	top: 4px;
+}
+
+.chirp-overlay--bottom-left {
+	left: 4px;
+	bottom: 4px;
+}
+
+.chirp-overlay--bottom-right {
+	right: 4px;
+	bottom: 4px;
 }

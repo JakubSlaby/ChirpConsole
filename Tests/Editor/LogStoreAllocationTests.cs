@@ -84,7 +84,7 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 			});
 		}
 
-		private static void AssertNoAllocation(TestDelegateNoArgs action)
+		internal static void AssertNoAllocation(TestDelegateNoArgs action)
 		{
 			action();
 			action();
@@ -97,6 +97,6 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 			Assert.That(repeated, Is.Not.AllocatingGCMemory());
 		}
 
-		private delegate void TestDelegateNoArgs();
+		internal delegate void TestDelegateNoArgs();
 	}
 }
