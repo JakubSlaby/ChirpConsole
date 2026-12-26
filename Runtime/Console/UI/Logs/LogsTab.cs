@@ -2,7 +2,7 @@ using UnityEngine.UIElements;
 
 namespace WhiteSparrow.Shared.Logging.Console
 {
-	/// <summary>The log: the list above, the selected line in full below, and a divider to drag between them.</summary>
+	/// <summary>The log: the toolbar, the list, the selected line in full below it, and a divider to drag between those two.</summary>
 	/// <remarks>
 	/// <b>Never register a <c>ChangeEvent&lt;string&gt;</c> callback on this element, on anything above it, or on anything else above the rows.</b>
 	/// When something up the tree listens for one, every row that gets a new text makes a string for the event, and the log allocates with every line.
@@ -20,7 +20,12 @@ namespace WhiteSparrow.Shared.Logging.Console
 			m_Store = store;
 			AddToClassList("chirp-logs");
 
-			List = new LogListView(store);
+			var filter = new LogFilter(store);
+			Channels = new ChannelMenu(store, filter);
+			Toolbar = new LogToolbar(store, filter, Channels);
+			Add(Toolbar);
+
+			List = new LogListView(store, filter);
 			Detail = new LogDetail();
 			List.SelectionChanged += OnSelectionChanged;
 
@@ -29,10 +34,15 @@ namespace WhiteSparrow.Shared.Logging.Console
 			split.Add(List);
 			split.Add(Detail);
 			Add(split);
+			// Last, so that it is drawn over the list.
+			Add(Channels);
 
 			// Clicking anything that takes no focus, such as Copy or the divider, drops the one there is.
-			RegisterCallback<PointerDownEvent>(_ => m_FocusList = true, TrickleDown.TrickleDown);
+			RegisterCallback<PointerDownEvent>(OnPointerDown, TrickleDown.TrickleDown);
 		}
+
+		public LogToolbar Toolbar { get; }
+		public ChannelMenu Channels { get; }
 
 		public LogListView List { get; }
 		public LogDetail Detail { get; }
@@ -58,9 +68,22 @@ namespace WhiteSparrow.Shared.Logging.Console
 					List.Focus();
 			}
 
+			Toolbar.Tick();
+			Channels.Tick();
 			List.Tick();
 			Detail.Tick(m_Store);
 		}
+
+		private void OnPointerDown(PointerDownEvent evt)
+		{
+			m_FocusList = true;
+			// A press anywhere else closes the channel menu. Its own button closes it on the click.
+			if (evt.target is VisualElement target && !IsWithin(target, Channels) && !IsWithin(target, Toolbar.ChannelsButton))
+				Channels.Close();
+		}
+
+		// Not VisualElement.Contains, which does not count the element itself.
+		private static bool IsWithin(VisualElement element, VisualElement ancestor) => element == ancestor || ancestor.Contains(element);
 
 		private void OnSelectionChanged(long sequence)
 		{

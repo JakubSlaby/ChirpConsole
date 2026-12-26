@@ -3,7 +3,6 @@ using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
@@ -12,22 +11,21 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 	/// <summary>The trigger that startup made, pressed on a keyboard of the test's own.</summary>
 	public class ConsoleKeyTriggerPlayTests
 	{
-		private Keyboard m_Keyboard;
+		private TestKeyboard m_Keyboard;
 
 		[SetUp]
 		public void SetUp()
 		{
 			ChirpConsole.Uninstall();
 			ChirpConsole.Install();
-			m_Keyboard = InputSystem.AddDevice<Keyboard>("ConsoleTestKeyboard");
-			m_Keyboard.MakeCurrent();
+			m_Keyboard = new TestKeyboard();
 		}
 
 		[TearDown]
 		public void TearDown()
 		{
 			ConsoleKeyTrigger.Key = Key.Backquote;
-			InputSystem.RemoveDevice(m_Keyboard);
+			m_Keyboard.Dispose();
 			ChirpConsole.Uninstall();
 		}
 
@@ -36,10 +34,10 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 		{
 			Assert.AreEqual(1, Object.FindObjectsByType<ConsoleKeyTrigger>(FindObjectsInactive.Include).Length, "startup makes one trigger");
 
-			yield return Press(Key.Backquote);
+			yield return m_Keyboard.Press(Key.Backquote);
 			Assert.IsTrue(ChirpConsole.IsOpen);
 
-			yield return Press(Key.Backquote);
+			yield return m_Keyboard.Press(Key.Backquote);
 			Assert.IsFalse(ChirpConsole.IsOpen);
 		}
 
@@ -48,10 +46,10 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 		{
 			ConsoleKeyTrigger.Key = Key.F1;
 
-			yield return Press(Key.Backquote);
+			yield return m_Keyboard.Press(Key.Backquote);
 			Assert.IsFalse(ChirpConsole.IsOpen);
 
-			yield return Press(Key.F1);
+			yield return m_Keyboard.Press(Key.F1);
 			Assert.IsTrue(ChirpConsole.IsOpen);
 		}
 
@@ -60,7 +58,7 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 		{
 			ConsoleKeyTrigger.Key = Key.None;
 
-			yield return Press(Key.Backquote);
+			yield return m_Keyboard.Press(Key.Backquote);
 
 			Assert.IsFalse(ChirpConsole.IsOpen);
 		}
@@ -82,20 +80,10 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 			Assert.AreNotEqual('\0', ChirpConsole.ToggleCharacter);
 			Assert.AreEqual("a", field.text);
 
-			yield return Press(Key.Backquote);
+			yield return m_Keyboard.Press(Key.Backquote);
 			Assert.IsFalse(ChirpConsole.IsOpen);
 			Assert.AreEqual("a", field.text);
 			field.RemoveFromHierarchy();
-		}
-
-		private IEnumerator Press(Key key)
-		{
-			InputSystem.QueueStateEvent(m_Keyboard, new KeyboardState(key));
-			yield return null;
-			yield return null;
-			InputSystem.QueueStateEvent(m_Keyboard, new KeyboardState());
-			yield return null;
-			yield return null;
 		}
 
 		private static void Type(TextField field, char character)

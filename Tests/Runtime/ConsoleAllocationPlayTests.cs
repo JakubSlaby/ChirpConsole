@@ -34,7 +34,13 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 		}
 
 		[UnityTest]
-		public IEnumerator NewLinesAllocateNothingWhileOpenAndFollowing()
+		public IEnumerator NewLinesAllocateNothingWhileOpenAndFollowing() => NewLinesAllocateNothing(false);
+
+		[UnityTest]
+		public IEnumerator NewLinesAllocateNothingWithAFilterOn() => NewLinesAllocateNothing(true);
+
+		// With the filter on: a level off, a channel hidden and a search text, which some of the new lines pass.
+		private static IEnumerator NewLinesAllocateNothing(bool filtered)
 		{
 			LogStore store = ChirpConsole.Store;
 			ushort[] channels = { ChannelTable.c_Default, store.Channels.GetOrAdd(new ChirpLogger("Hits")), store.Channels.GetOrAdd(new ChirpLogger("Pickups")) };
@@ -43,6 +49,13 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 			ChirpConsole.Open();
 			yield return null;
 			LogListView list = Object.FindAnyObjectByType<ConsoleBehaviour>().Window.Logs.List;
+			if (filtered)
+			{
+				list.Filter.LevelMask &= ~(1 << (int)LogLevel.Debug);
+				list.Filter.SetChannelShown(channels[1], false);
+				list.Filter.Search = "GRUNT";
+				yield return null;
+			}
 
 			using (var allocations = new FrameAllocations())
 			{
@@ -68,7 +81,7 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 				TestContext.WriteLine($"Allocations per {messages.Length} lines over {c_Frames} frames: {allocations.Rounds}; {allocations.Count} with no lines.");
 				Assert.IsTrue(list.Following);
 				Assert.Greater(store.Dropped, 0, "the store must be full");
-				Assert.GreaterOrEqual(binds, messages.Length, "the lines must have reached the rows");
+				Assert.GreaterOrEqual(binds, filtered ? messages.Length / 4 : messages.Length, "the lines must have reached the rows");
 				Assert.IsTrue(settled, allocations.Rounds);
 			}
 		}
