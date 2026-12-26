@@ -63,9 +63,17 @@ namespace WhiteSparrow.Shared.Logging.Console
 		/// <summary>Whether a picked object leaves nothing that still has to be typed, apart from other objects.</summary>
 		public bool PickRuns { get; private set; }
 
+		/// <summary>The scene object parameter at the end of the line, or null.</summary>
+		public ConsoleParameter ObjectParameter { get; private set; }
+
+		/// <summary>The line up to what is typed of <see cref="ObjectParameter"/>.</summary>
+		public string Before { get; private set; }
+
 		public void Clear()
 		{
 			m_Items.Clear();
+			ObjectParameter = null;
+			Before = null;
 			Header = null;
 			AsksForTarget = false;
 			NamesTarget = false;
@@ -107,13 +115,15 @@ namespace WhiteSparrow.Shared.Logging.Console
 			string before = starts ? line : line.Substring(0, m_Tokens[m_Tokens.Count - 1].Start);
 			AddValues(parameter, typed, before);
 
-			if (parameter.Kind != ConsoleValueKind.Object || parameter.IsOptional || m_Items.Count == 0)
+			if (parameter.Kind != ConsoleValueKind.Object)
 				return;
 
-			AsksForTarget = true;
+			ObjectParameter = parameter;
+			Before = before;
 			PickRuns = true;
 			for (int i = argument + 1; i < entry.Parameters.Count; i++)
 				PickRuns &= entry.Parameters[i].IsOptional || entry.Parameters[i].Kind == ConsoleValueKind.Object;
+			AsksForTarget = !parameter.IsOptional && m_Items.Count > 0;
 		}
 
 		/// <summary>An entry's parameters as shown: <c>&lt;target: Grunt&gt; &lt;amount: float = 10&gt;</c>.</summary>

@@ -141,6 +141,43 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 		}
 
 		[UnityTest]
+		public IEnumerator ALineSetByTheConsoleHasTheCaretAtItsEnd()
+		{
+			Run("chirp-tests.play-value 12345");
+			yield return null;
+
+			Press(KeyCode.UpArrow);
+			AssertCaretAtEnd();
+			m_Line.Text = "";
+			m_Line.Text = "chirp-tests.p";
+			AssertCaretAtEnd();
+			Press(KeyCode.Tab);
+			yield return null;
+			AssertCaretAtEnd();
+		}
+
+		[UnityTest]
+		public IEnumerator APlaceholderIsDimmerThanTypedText()
+		{
+			VisualElement input = m_Field.Q(className: "unity-base-text-field__input");
+			float placeholder = input.resolvedStyle.color.grayscale;
+
+			m_Field.value = "typed";
+			yield return null;
+
+			Assert.Less(placeholder, input.resolvedStyle.color.grayscale - 0.2f);
+		}
+
+		[UnityTest]
+		public IEnumerator TheCaretShowsOnTheDarkField()
+		{
+			yield return null;
+#pragma warning disable CS0618 // Only the style sheet sets it, and there is no other way to read what it got.
+			Assert.Greater(m_Field.textSelection.cursorColor.grayscale, 0.5f);
+#pragma warning restore CS0618
+		}
+
+		[UnityTest]
 		public IEnumerator UpAndDownGoThroughWhatWasTyped()
 		{
 			Run("chirp-tests.play-value 1");
@@ -430,6 +467,13 @@ namespace WhiteSparrow.Shared.Logging.Console.Tests
 				element.panel.visualTree.SendEvent(evt);
 			using (PointerUpEvent evt = PointerUpEvent.GetPooled(up))
 				element.panel.visualTree.SendEvent(evt);
+		}
+
+		private void AssertCaretAtEnd()
+		{
+			Assert.Greater(m_Field.value.Length, 0);
+			Assert.AreEqual(m_Field.value.Length, m_Field.textSelection.cursorIndex, m_Field.value);
+			Assert.AreEqual(m_Field.value.Length, m_Field.textSelection.selectIndex, m_Field.value);
 		}
 
 		private static void AssertFocused(VisualElement expected)

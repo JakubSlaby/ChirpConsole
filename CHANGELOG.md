@@ -19,3 +19,6 @@
 - Entries are left out of release builds unless marked `Release = true`, and then need the `CHIRP_CONSOLE` define.
 - A command line under the log: typed names with arguments, errors that say what a parameter takes, suggestions for names, enums, `bool`s and scene
   objects, a history of 32 lines, and a list of fitting objects for a command that needs one. `help`, `help <name>` and `clear` are built in.
+- Tabs in the window: *Logs* and *Options*. The options tab shows every entry as a row with controls, in groups, with a search.
+- An object picker for scene object parameters, from the options tab and, with F1 or *All objects…*, from the command line.
+- Hotkeys: `Hotkey` on a command or a `bool` option, with the Input System.

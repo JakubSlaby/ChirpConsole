@@ -8,14 +8,14 @@ namespace WhiteSparrow.Shared.Logging.Console
 	/// When something up the tree listens for one, every row that gets a new text makes a string for the event, and the log allocates with every line.
 	/// A text field registers on itself, beside the list.
 	/// </remarks>
-	internal sealed class LogsTab : VisualElement
+	internal sealed class LogsTab : ConsoleTab
 	{
 		private const float c_DetailHeight = 96;
 
 		private readonly LogStore m_Store;
 		private bool m_FocusList;
 
-		public LogsTab(LogStore store)
+		public LogsTab(LogStore store, ObjectPicker picker)
 		{
 			m_Store = store;
 			AddToClassList("chirp-logs");
@@ -36,7 +36,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 			Add(split);
 
 			// Beside the rows, never around them: the field's change events must pass no ancestor of theirs that listens.
-			CommandLine = new CommandLineField();
+			CommandLine = new CommandLineField(picker);
 			CommandLine.Submitted += List.ScrollToEnd;
 			CommandLine.RegisterCallback<FocusInEvent>(_ => Channels.Close());
 			Add(CommandLine);
@@ -46,6 +46,18 @@ namespace WhiteSparrow.Shared.Logging.Console
 			// Clicking anything that takes no focus, such as Copy or the divider, drops the one there is.
 			RegisterCallback<PointerDownEvent>(OnPointerDown, TrickleDown.TrickleDown);
 		}
+
+		public override string Title => "Logs";
+
+		/// <summary>The command line takes the keys.</summary>
+		public override void OnShown() => CommandLine.OnOpened();
+
+		public override void OnHidden() => CommandLine.OnClosing();
+
+		public override void FocusSearch() => Toolbar.FocusSearch();
+
+		// One thing at a time: the suggestions, the channel menu, then the search text.
+		public override bool HandleEscape() => CommandLine.CloseSuggestions() || Channels.Close() || Toolbar.ClearSearch();
 
 		public CommandLineField CommandLine { get; }
 		public LogToolbar Toolbar { get; }
@@ -61,8 +73,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 			set => List.TimeMode = value;
 		}
 
-		/// <summary>Called once a frame while the tab is on screen.</summary>
-		public void Tick()
+		public override void Tick()
 		{
 			// First, so that the field has the keys before the list is given them.
 			CommandLine.Tick();

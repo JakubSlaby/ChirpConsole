@@ -3,6 +3,7 @@
 	"rootNamespace": "WhiteSparrow.Shared.Logging.Console",
 	"references": [
 		"WhiteSparrow.Logging.Console",
+		"WhiteSparrow.Logging.Console.Commands",
 		"Unity.InputSystem"
 	],
 	"includePlatforms": [],

@@ -59,6 +59,10 @@ namespace WhiteSparrow.Shared.Logging.Console
 		[AutoStaticsCleanup]
 		public static event Action Changed;
 
+		/// <summary>Goes up whenever <see cref="Changed"/> is raised, for what looks each frame instead of listening.</summary>
+		[NoAutoStaticsCleanup]
+		internal static int Version { get; private set; }
+
 		/// <summary>How many entries there are.</summary>
 		public static int Count => s_StaticEntries.Count + s_ObjectsByName.Count;
 
@@ -113,7 +117,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 				throw new InvalidOperationException(problem);
 
 			s_Registrations.Add(registration);
-			Changed?.Invoke();
+			RaiseChanged();
 #endif
 #pragma warning restore UAC0009
 		}
@@ -132,7 +136,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 
 			foreach (ConsoleEntry entry in entries)
 				s_ObjectsByName.Remove(entry.TypedName);
-			Changed?.Invoke();
+			RaiseChanged();
 		}
 
 		/// <summary>
@@ -190,7 +194,7 @@ namespace WhiteSparrow.Shared.Logging.Console
 				s_Registrations.RemoveAt(i--);
 			}
 
-			Changed?.Invoke();
+			RaiseChanged();
 		}
 
 		/// <summary>From here on every table there will be is there, and a class that is not known is a mistake.</summary>
@@ -220,6 +224,13 @@ namespace WhiteSparrow.Shared.Logging.Console
 			s_Registrations.Clear();
 			s_ObjectsByName.Clear();
 			Changed = null;
+			Version++;
+		}
+
+		private static void RaiseChanged()
+		{
+			Version++;
+			Changed?.Invoke();
 		}
 
 		/// <summary>Makes and adds an object's entries, or gives the reason why not and adds none.</summary>

@@ -1,6 +1,7 @@
 using System;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
+using UnityEngine.UIElements;
 using WhiteSparrow.Shared.Logging.Core;
 
 namespace WhiteSparrow.Shared.Logging.Console
@@ -14,6 +15,8 @@ namespace WhiteSparrow.Shared.Logging.Console
 	/// </remarks>
 	public static partial class ChirpConsole
 	{
+		private const string c_TextFieldClass = "unity-base-text-field";
+
 		[NoAutoStaticsCleanup]
 		private static LogStore s_Store;
 
@@ -126,6 +129,57 @@ namespace WhiteSparrow.Shared.Logging.Console
 		/// outputs never see it. Main thread only.
 		/// </summary>
 		internal static void Write(LogLevel level, string text) => s_Store?.Append(level, s_Store.Channels.GetOrAdd(s_Channel), DateTime.UtcNow.Ticks, text.AsSpan(), default);
+
+		/// <summary>
+		/// Runs an entry with values, as a row of the Options tab or a hotkey does: the line that would do it and its result go into the log.
+		/// </summary>
+		internal static CommandResult Run(ConsoleEntry entry, params ConsoleValue[] arguments)
+		{
+			Write(LogLevel.Log, "> " + CommandRunner.Describe(entry, arguments));
+			CommandResult result = CommandRunner.Run(entry, arguments);
+			Report(result);
+			return result;
+		}
+
+		/// <summary>Writes what a run gave. What was thrown is logged already.</summary>
+		internal static void Report(in CommandResult result)
+		{
+			if (result.Text == null)
+				return;
+
+			if (result.Status == CommandStatus.Done)
+				Write(LogLevel.Info, "  " + result.Text);
+			else if (result.Status == CommandStatus.Failed)
+				Write(LogLevel.Error, "  " + result.Text);
+			else if (result.Status == CommandStatus.NeedsTarget)
+				Write(LogLevel.Warning, "  " + result.Text);
+		}
+
+		/// <summary>Whether a text field of the console has the keys, so that no key press is a hotkey.</summary>
+		internal static bool IsTyping
+		{
+			get
+			{
+				if (!s_IsOpen || s_Behaviour == null)
+					return false;
+
+				for (var focused = s_Behaviour.Window.focusController?.focusedElement as VisualElement; focused != null; focused = focused.parent)
+				{
+					// Every text and number field of UI Toolkit has this class.
+					if (focused.ClassListContains(c_TextFieldClass))
+						return true;
+				}
+
+				return false;
+			}
+		}
+
+		/// <summary>
+		/// The name of the opening key, set by what reads the keys; <c>None</c> for no key, and null while nothing reads keys, so that hotkeys do
+		/// nothing.
+		/// </summary>
+		[AutoStaticsCleanup]
+		internal static string ToggleKeyName { get; set; }
 
 		/// <summary>Called when the window's object is disabled, whether by <see cref="Close"/> or because something destroyed it.</summary>
 		internal static void OnWindowDisabled()
